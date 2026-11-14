@@ -22,6 +22,10 @@ const singlesTitle = document.createElement("h1");
 singlesTitle.textContent = "Singles";
 singlesSection.appendChild(singlesTitle);
 
+const singlesComingSoon = document.createElement("p");
+singlesComingSoon.textContent = "Singles coming soon!";
+singlesSection.appendChild(singlesComingSoon);
+
 const singlesContainer = document.createElement("div");
 singlesContainer.className = "singles-container";
 singlesSection.appendChild(singlesContainer);
