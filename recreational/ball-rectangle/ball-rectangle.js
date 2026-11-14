@@ -41,6 +41,8 @@ function rerenderSecondLayer(currentTime) {
       balls.push(new Ball({ centerPoint: rectangle.getCenter() }));
       balls.push(new Ball({ centerPoint: rectangle.getCenter() }));
     }
+
+
   }
 
   requestAnimationFrame(rerenderSecondLayer);

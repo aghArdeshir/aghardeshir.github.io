@@ -225,6 +225,18 @@ const Tataloo: Artist = {
 const Erfan: Artist = {
   name: "Erfan",
 };
+const DaraPaydar: Artist = {
+  name: "Dara Paydar",
+};
+const Zedbazi: Artist = {
+  name: "Zedbazi",
+};
+const SalomeMC: Artist = {
+  name: "Salome MC",
+};
+const Shirali: Artist = {
+  name: "Shir Ali",
+};
 const SahandQuazi: Artist = {
   name: "SahandQuazi",
 };
@@ -336,6 +348,10 @@ export const artists = {
   Tohi,
   Tataloo,
   Erfan,
+  DaraPaydar,
+  Zedbazi,
+  SalomeMC,
+  Shirali,
   SahandQuazi,
   HamidPanahi,
   ManouchehrValizadeh,

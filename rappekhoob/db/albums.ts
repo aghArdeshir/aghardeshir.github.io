@@ -1147,7 +1147,235 @@ const Zakhmi_Shakhsi: Album = {
   year: 2018,
 };
 
+const Erfan_AzKhanehTaGoor: Album = {
+  title: "Az Khaneh Ta Goor",
+  artists: [artists.Erfan],
+  year: 2007,
+  coverArtUrl:
+    "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ca/03/08/ca030825-9ba9-8633-6c5f-d98070154720/b6bdcda6-281d-4a80-b8d8-23e389067b0b.jpg/600x600bb.jpg",
+  links: [
+    {
+      url: "https://music.apple.com/us/album/az-khaneh-ta-goor/1736172085",
+      channel: "Apple Music",
+      isOfficial: true,
+    },
+    {
+      url: "https://soundcloud.com/erfanpaydar/sets/az-khaneh-ta-goor",
+      channel: "SoundCloud",
+      isOfficial: true,
+    },
+    {
+      url: "https://open.spotify.com/album/3an8he04HEB449AELrnYXq?si=lNJ1WyShSfCTYYpzIjQ_IA",
+      channel: "Spotify",
+      isOfficial: true,
+    },
+    {
+      url: "https://www.youtube.com/playlist?list=PLkZJcnzD94rh-NaClaDT9sS9C7kpF2NzJ",
+      channel: "YouTube",
+      isOfficial: true,
+    },
+  ],
+};
+
+const Erfan_Hamishegi: Album = {
+  title: "Hamishegi",
+  artists: [artists.Erfan],
+  year: 2010,
+  coverArtUrl:
+    "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6b/a3/0c/6ba30c1b-aae6-45d2-0e71-f32d99d1b3f9/f7a11bc3-ff05-45c8-b6d8-ae8aa256f393.jpg/600x600bb.jpg",
+  links: [
+    {
+      url: "https://music.apple.com/us/album/hamishegi/1742421496",
+      channel: "Apple Music",
+      isOfficial: true,
+    },
+    {
+      url: "https://soundcloud.com/erfanpaydar/sets/hamishegi",
+      channel: "SoundCloud",
+      isOfficial: true,
+    },
+    {
+      url: "https://open.spotify.com/album/2qsjXt8K7dJmWXKStWobZZ?si=8okAIcYmQ8uElFG3LDRAgw",
+      channel: "Spotify",
+      isOfficial: true,
+    },
+    {
+      url: "https://www.youtube.com/playlist?list=PLkZJcnzD94rgqdy1PufRSNgb5d_U8QBqK",
+      channel: "YouTube",
+      isOfficial: true,
+    },
+  ],
+};
+
+const Erfan_Khodafezi: Album = {
+  title: "Khodafezi",
+  artists: [artists.Erfan],
+  year: 2016,
+  coverArtUrl:
+    "https://is1-ssl.mzstatic.com/image/thumb/Music69/v4/d2/54/4d/d2544d4a-b359-6624-5ce9-a2299ac35eda/190394295073.jpg/600x600bb.jpg",
+  links: [
+    {
+      url: "https://music.apple.com/us/album/khodafezi/1087203688",
+      channel: "Apple Music",
+      isOfficial: true,
+    },
+    {
+      url: "https://open.spotify.com/album/7kkFr6XNZVWbi3UjWljKeS",
+      channel: "Spotify",
+      isOfficial: true,
+    },
+  ],
+};
+
+const Erfan_AyatolTrap: Album = {
+  title: "Ayatoltrap",
+  artists: [artists.Erfan, artists.GDaal],
+  year: 2018,
+  coverArtUrl:
+    "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e8/d8/b2/e8d8b295-48d3-760f-d7ef-c594169b115f/a659388a-e786-4e03-8937-59129c40e1ac.jpg/600x600bb.jpg",
+  links: [
+    {
+      url: "https://music.apple.com/us/album/ayatoltrap/1573555147",
+      channel: "Apple Music",
+      isOfficial: true,
+    },
+    {
+      url: "https://soundcloud.com/alireza-hosseini-41767363/sets/untitled-playlist-1",
+      channel: "SoundCloud",
+      isOfficial: false,
+    },
+    {
+      url: "https://open.spotify.com/album/72e7Y18H7PG6nVQsDam22A?si=7XPRpqgOTMqEUB9eQeh4HQ",
+      channel: "Spotify",
+      isOfficial: true,
+    },
+    {
+      url: "https://www.youtube.com/playlist?list=OLAK5uy_mpD7kjM6dQrHhoiPFviUgB3q2q5f7a330",
+      channel: "YouTube",
+      isOfficial: true,
+    },
+  ],
+};
+
+const Erfan_Angizeh: Album = {
+  title: "Angizeh",
+  artists: [artists.Erfan, artists.DaraPaydar],
+  year: 2020,
+  coverArtUrl:
+    "https://i.scdn.co/image/ab67616d0000b27336f576f7d852eec0c15b89a0",
+  links: [
+    {
+      url: "https://www.youtube.com/playlist?list=OLAK5uy_kUEmB6CYv0e_mDeTCDZqsBZhDJDNgHyc4",
+      channel: "YouTube",
+      isOfficial: true,
+    },
+    {
+      url: "https://open.spotify.com/album/1QMZiqfGiriGMqVgN0oVVC?si=7nPjlfPNRUaIWxs4idlEcA",
+      channel: "Spotify",
+      isOfficial: true,
+    },
+    {
+      url: "https://soundcloud.com/alireza-hosseini-41767363/sets/angizeh-erfan-dara-k",
+      channel: "SoundCloud",
+      isOfficial: false,
+    },
+  ],
+};
+
+const Zedbazi_ZakharNameh: Album = {
+  title: "Zakhar Nameh",
+  artists: [artists.Zedbazi],
+  year: 2012,
+  coverArtUrl:
+    "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/22/40/3a/22403ace-d7c6-b277-3e7a-76f7ad95879f/artwork.jpg/600x600bb.jpg",
+  links: [
+    {
+      url: "https://music.apple.com/us/album/zakhar-nameh/1461513616",
+      channel: "Apple Music",
+      isOfficial: true,
+    },
+    {
+      url: "https://soundcloud.com/user-472187625/sets/zakhar-nameh",
+      channel: "SoundCloud",
+      isOfficial: false,
+    },
+    {
+      url: "https://open.spotify.com/album/54khkQqXTgRRurB3lXh1vG?si=jRhozVVUQjG9q6K0kTCEUw",
+      channel: "Spotify",
+      isOfficial: true,
+    },
+    {
+      url: "https://www.youtube.com/playlist?list=OLAK5uy_lJjyWdSsES9vZelrrAmLRaL0Hvy9OXLHU",
+      channel: "YouTube",
+      isOfficial: true,
+    },
+  ],
+};
+
+const SalomeMC_Delirium: Album = {
+  title: "Delirium",
+  artists: [artists.SalomeMC, artists.Shirali],
+  year: 2006,
+  coverArtUrl:
+    "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/25/6a/96/256a9610-a8db-ae8c-d9ca-5f3fba00587b/053000897989_cover.jpg/600x600bb.jpg",
+  links: [
+    {
+      url: "https://music.apple.com/us/album/delirium/1517050969",
+      channel: "Apple Music",
+      isOfficial: true,
+    },
+    {
+      url: "https://www.youtube.com/playlist?list=OLAK5uy_k3zrFvlZCt90LkV0UA3JpJzBFaLp_pjLo",
+      channel: "YouTube",
+      isOfficial: true,
+    },
+    {
+      url: "https://open.spotify.com/album/1noQl9Z6ewcBrtLSegaVQz?si=wN66gGkKRm2Pbh4rLAP4OQ",
+      channel: "Spotify",
+      isOfficial: true,
+    },
+    {
+      url: "https://soundcloud.com/salomemcee/sets/delirium",
+      channel: "SoundCloud",
+      isOfficial: true,
+    },
+  ],
+};
+
+const SalomeMC_HastamRasman: Album = {
+  title: "Hastam Rasman",
+  artists: [artists.SalomeMC],
+  year: 2013,
+  coverArtUrl:
+    "https://i.scdn.co/image/ab67616d00001e02fc61d44f0c5324e237ae4c7b",
+  links: [
+    {
+      url: "https://www.youtube.com/playlist?list=OLAK5uy_kHHjqAsfVXG9jkO889Rur3tQXUekljfWE",
+      channel: "YouTube",
+      isOfficial: true,
+    },
+    {
+      url: "https://open.spotify.com/album/6Pd2ftRd147mp64XT7NhL3?si=gQXoyPyaTzmDX6lEixXFJg",
+      channel: "Spotify",
+      isOfficial: true,
+    },
+    {
+      url: "https://soundcloud.com/salomemcee/sets/i-officially-exist",
+      channel: "SoundCloud",
+      isOfficial: true,
+    },
+  ],
+};
+
 const goodAlbums: Album[] = [
+  SalomeMC_HastamRasman,
+  SalomeMC_Delirium,
+  Zedbazi_ZakharNameh,
+  Erfan_Angizeh,
+  Erfan_AyatolTrap,
+  Erfan_Khodafezi,
+  Erfan_Hamishegi,
+  Erfan_AzKhanehTaGoor,
   Owj_ShakiNist,
   Zakhmi_Mehraboon,
   Zakhmi_Shakhsi,

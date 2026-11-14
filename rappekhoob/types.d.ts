@@ -4,7 +4,7 @@ type Artist = {
 
 type ReleaseLink = {
   url: string;
-  channel: 'Spotify' | 'YouTube' | 'SoundCloud';
+  channel: 'Spotify' | 'YouTube' | 'SoundCloud' | 'Apple Music';
   isOfficial: boolean;
 };
 
