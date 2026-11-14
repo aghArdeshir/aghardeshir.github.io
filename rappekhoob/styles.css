@@ -116,6 +116,35 @@ a:hover {
   list-style: none;
 }
 
+.release-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.source-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.official-mark,
+.unofficial-mark {
+  margin-inline-start: -2px;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.official-mark {
+  color: #aab8a7;
+}
+
+.unofficial-mark {
+  color: #c4ae8e;
+}
+
 .singles-coming-soon {
   margin: -8px 0 20px;
   color: #bdbdbd;
