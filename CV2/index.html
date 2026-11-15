@@ -1,279 +1,522 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ardeshir Izadi - Senior Full-Stack & Frontend Engineer CV</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Ardeshir Izadi - Senior Software Engineer (Full-Stack JavaScript, React,
+      Vue, Node.js)
+    </title>
+    <meta
+      name="description"
+      content="Ardeshir Izadi, Senior Software Engineer with 10 years of experience in TypeScript, React, Vue/Nuxt, Node.js and web application architecture. Based in the Netherlands, HSM visa holder."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Ardeshir Izadi",
+        "jobTitle": "Senior Software Engineer",
+        "url": "https://ardeshirizadi.com/",
+        "email": "mailto:ardeshirizadinl@gmail.com",
+        "sameAs": [
+          "https://linkedin.com/in/ardeshir-izadi",
+          "https://github.com/aghArdeshir"
+        ],
+        "knowsAbout": [
+          "JavaScript",
+          "TypeScript",
+          "React",
+          "Vue",
+          "Nuxt",
+          "Node.js",
+          "Web Application Architecture"
+        ]
+      }
+    </script>
     <style>
-        :root {
-            --primary: #0f172a;
-            --accent: #2563eb;
-            --text: #334155;
-            --light-bg: #f8fafc;
-            --border: #cbd5e1;
-        }
+      :root {
+        --primary: #0f172a;
+        --accent: #2563eb;
+        --text: #334155;
+        --muted: #64748b;
+        --light-bg: #f8fafc;
+        --border: #cbd5e1;
+      }
 
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+        color: var(--text);
+        background-color: #f1f5f9;
+        line-height: 1.5;
+        margin: 0;
+        padding: 40px 20px;
+      }
+
+      .resume-container {
+        max-width: 850px;
+        margin: 0 auto;
+        background: #ffffff;
+        padding: 48px;
+        border-radius: 8px;
+        box-shadow:
+          0 4px 6px -1px rgba(0, 0, 0, 0.1),
+          0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      }
+
+      header {
+        border-bottom: 2px solid var(--border);
+        padding-bottom: 18px;
+        margin-bottom: 22px;
+      }
+
+      h1 {
+        font-size: 30px;
+        color: var(--primary);
+        margin: 0 0 4px 0;
+        letter-spacing: -0.5px;
+      }
+
+      .title {
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--accent);
+        margin: 0 0 10px 0;
+      }
+
+      .contact-info {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .contact-info a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .contact-info a:hover {
+        text-decoration: underline;
+      }
+
+      .visa-badge {
+        display: inline-block;
+        background: #dbeafe;
+        color: #1e40af;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 4px;
+        margin-top: 10px;
+      }
+
+      section {
+        margin-bottom: 24px;
+      }
+
+      h2 {
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--primary);
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 6px;
+        margin: 0 0 14px 0;
+      }
+
+      .summary {
+        font-size: 14px;
+        margin: 0 0 10px 0;
+      }
+
+      .experience-item {
+        margin-bottom: 20px;
+        break-inside: avoid;
+      }
+
+      .item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 2px;
+      }
+
+      .item-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--primary);
+      }
+      .item-company {
+        font-size: 14.5px;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 4px;
+      }
+      .item-date {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+
+      .item-stack {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin: 6px 0 0 0;
+      }
+      .item-stack strong {
+        color: #475569;
+      }
+
+      ul {
+        margin: 6px 0 0 0;
+        padding-left: 18px;
+      }
+      li {
+        margin-bottom: 5px;
+        font-size: 14px;
+      }
+
+      .skills-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 10px;
+      }
+
+      .skill-category {
+        background: var(--light-bg);
+        padding: 10px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+      }
+
+      .skill-category strong {
+        display: block;
+        font-size: 12.5px;
+        color: var(--primary);
+        margin-bottom: 4px;
+        text-transform: uppercase;
+      }
+
+      .skill-category span {
+        font-size: 13.5px;
+      }
+
+      @media (max-width: 600px) {
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            color: var(--text);
-            background-color: #f1f5f9;
-            line-height: 1.5;
-            margin: 0;
-            padding: 40px 20px;
+          padding: 12px;
         }
-
         .resume-container {
-            max-width: 850px;
-            margin: 0 auto;
-            background: #ffffff;
-            padding: 48px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+          padding: 24px 18px;
         }
-
-        header {
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 20px;
-            margin-bottom: 24px;
-        }
-
-        h1 {
-            font-size: 30px;
-            color: var(--primary);
-            margin: 0 0 4px 0;
-            letter-spacing: -0.5px;
-        }
-
-        .title {
-            font-size: 17px;
-            font-weight: 600;
-            color: var(--accent);
-            margin: 0 0 10px 0;
-        }
-
-        .contact-info {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 16px;
-            font-size: 14px;
-            color: #64748b;
-        }
-
-        .contact-info a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-
-        .visa-badge {
-            display: inline-block;
-            background: #dbeafe;
-            color: #1e40af;
-            font-size: 13px;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 4px;
-            margin-top: 10px;
-        }
-
-        section {
-            margin-bottom: 26px;
-        }
-
-        h2 {
-            font-size: 15px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--primary);
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 6px;
-            margin: 0 0 16px 0;
-        }
-
-        .experience-item {
-            margin-bottom: 22px;
-        }
-
         .item-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            margin-bottom: 2px;
+          flex-direction: column;
+          gap: 0;
         }
+      }
 
-        .item-title {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--primary);
+      @media print {
+        body {
+          background: #fff;
+          padding: 0;
+          font-size: 12px;
         }
-
-        .item-company {
-            font-size: 14.5px;
-            font-weight: 600;
-            color: #475569;
-            margin-bottom: 6px;
+        .resume-container {
+          box-shadow: none;
+          padding: 0;
+          max-width: none;
+          border-radius: 0;
         }
-
-        .item-date {
-            font-size: 13px;
-            color: #64748b;
-            font-weight: 500;
-        }
-
-        ul {
-            margin: 6px 0 0 0;
-            padding-left: 18px;
-        }
-
-        li {
-            margin-bottom: 6px;
-            font-size: 14px;
-        }
-
-        .skills-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 12px;
-        }
-
         .skill-category {
-            background: var(--light-bg);
-            padding: 10px 14px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
+          break-inside: avoid;
         }
-
-        .skill-category strong {
-            display: block;
-            font-size: 12.5px;
-            color: var(--primary);
-            margin-bottom: 4px;
-            text-transform: uppercase;
+        a {
+          color: inherit !important;
         }
-
-        .skill-category span {
-            font-size: 13.5px;
+        @page {
+          margin: 14mm;
         }
-
-        @media print {
-            body { background: #fff; padding: 0; }
-            .resume-container { box-shadow: none; padding: 0; }
-        }
+      }
     </style>
-</head>
-<body>
-
-<div class="resume-container">
-    <header>
+  </head>
+  <body>
+    <div class="resume-container">
+      <header>
         <h1>Ardeshir Izadi</h1>
-        <div class="title">Senior Full-Stack & Frontend Engineer (Team Lead / Stream Lead)</div>
+        <div class="title">
+          Senior Software Engineer &mdash; Full-Stack JavaScript / Frontend
+        </div>
         <div class="contact-info">
-            <span>📍 Netherlands</span>
-            <span>📧 <a href="mailto:ardeshirizadinl@gmail.com">ardeshirizadinl@gmail.com</a></span>
-            <span>🔗 <a href="https://linkedin.com/in/ardeshir-izadi" target="_blank">LinkedIn</a></span>
-            <span>💻 <a href="https://github.com/aghArdeshir" target="_blank">aghArdeshir</a></span>
+          <span>Netherlands</span>
+          <span
+            ><a href="mailto:ardeshirizadinl@gmail.com"
+              >ardeshirizadinl@gmail.com</a
+            ></span
+          >
+          <span
+            ><a
+              href="https://linkedin.com/in/ardeshir-izadi"
+              target="_blank"
+              rel="noopener"
+              >linkedin.com/in/ardeshir-izadi</a
+            ></span
+          >
+          <span
+            ><a
+              href="https://github.com/aghArdeshir"
+              target="_blank"
+              rel="noopener"
+              >github.com/aghArdeshir</a
+            ></span
+          >
         </div>
         <div>
-            <span class="visa-badge">Currently Resident in NL (HSM Visa) | Open to HSM Visa Transfer</span>
+          <span class="visa-badge"
+            >Living in the Netherlands for 4 years on an HSM (Highly Skilled
+            Migrant) visa &middot; Requires an employer that can take over HSM
+            sponsorship</span
+          >
         </div>
-    </header>
+      </header>
 
-    <section>
+      <section>
         <h2>Professional Summary</h2>
-        <p style="font-size: 14px; margin: 0;">
-            Senior Full-Stack Engineer and Stream Lead with 10 years of experience in system consolidation, architectural leadership, and high-performance Web / Node.js render engines. Specialist in unifying disparate applications into single core rendering systems, zero-downtime architecture migrations (AngularJS to Angular, ExtJS to React, Vue2/Nuxt2 to Vue3/Nuxt3, Micro-Frontends), and DOM/virtualization performance tuning. Highly proficient with modern AI workflows (Cursor, Claude, GitHub Copilot, Model Context Protocol) and full-cycle DevOps (GCP, Docker, CI/CD, Playwright testing). Proven track record of leading cross-functional teams, collaborating directly with Product Owners, and establishing high developer experience (DX) standards.
+        <p class="summary">
+          Senior Software Engineer with 10 years of experience building and
+          modernizing web applications with JavaScript, TypeScript, React,
+          Vue/Nuxt and Node.js. Strong in the hard parts: consolidating multiple
+          codebases into one platform, zero-downtime framework migrations
+          (AngularJS to Angular, ExtJS to React, Vue 2 to Vue 3, Nuxt 2 to Nuxt
+          3), and performance work such as virtualized rendering and a 60%
+          bundle-size reduction. Comfortable across the whole stack, from UI and
+          APIs to CI/CD, Docker and GCP. Currently stream lead at Storyteq,
+          leading a 5-person engineering stream and working closely with Product
+          Owners, and using AI tooling (Cursor, Claude, GitHub Copilot, MCP) in
+          daily delivery.
         </p>
-    </section>
+      </section>
 
-    <section>
-        <h2>Technical Core</h2>
+      <section>
+        <h2>Technical Skills</h2>
         <div class="skills-grid">
-            <div class="skill-category">
-                <strong>Frontend Architecture</strong>
-                <span>TypeScript, JavaScript, React, Next.js, Vue (2/3), Nuxt (2/3), Core Engine Architecture, Micro-Frontends (Shadow DOM, iFrames), Virtual Lists, Pinia, Vuex</span>
-            </div>
-            <div class="skill-category">
-                <strong>Backend & Systems</strong>
-                <span>Node.js (Worker Threads), Express, PHP (Laravel), Microservices, REST APIs (OpenAPI/Swagger), OIDC/Keycloak Auth, InfluxDB, WebSockets</span>
-            </div>
-            <div class="skill-category">
-                <strong>Testing, Cloud & Tooling</strong>
-                <span>Playwright, Vitest, Jest, Cypress, GCP (GKE, Cloud SQL, BigQuery), Docker, GitLab CI, GitHub Actions, Sentry, Cursor, Claude, MCP</span>
-            </div>
+          <div class="skill-category">
+            <strong>Frontend</strong>
+            <span
+              >JavaScript, TypeScript, React, Next.js, Vue 2/3, Nuxt 2/3,
+              Angular, AngularJS, Pinia, Vuex, Micro-Frontends, Web Performance
+              / Web Vitals</span
+            >
+          </div>
+          <div class="skill-category">
+            <strong>Backend</strong>
+            <span
+              >Node.js (Worker Threads), Express, PHP (Laravel), REST APIs,
+              OpenAPI/Swagger, Microservices, WebSockets, InfluxDB</span
+            >
+          </div>
+          <div class="skill-category">
+            <strong>Testing &amp; Quality</strong>
+            <span
+              >Playwright, Vitest, Jest, Cypress, ESLint, code review,
+              Sentry</span
+            >
+          </div>
+          <div class="skill-category">
+            <strong>Cloud &amp; DevOps</strong>
+            <span
+              >GCP (GKE, Cloud SQL, BigQuery), Docker, GitLab CI, GitHub
+              Actions, CI/CD pipelines</span
+            >
+          </div>
+          <div class="skill-category">
+            <strong>Auth &amp; Security</strong>
+            <span>OIDC, Keycloak, OAuth-based authentication flows</span>
+          </div>
+          <div class="skill-category">
+            <strong>AI-Assisted Development</strong>
+            <span
+              >Cursor, Claude, GitHub Copilot, Model Context Protocol
+              (MCP)</span
+            >
+          </div>
         </div>
-    </section>
+      </section>
 
-    <section>
+      <section>
         <h2>Work Experience</h2>
 
         <div class="experience-item">
-            <div class="item-header">
-                <span class="item-title">Software Engineer & Stream Lead</span>
-                <span class="item-date">2023 – Present</span>
-            </div>
-            <div class="item-company">Storyteq — Netherlands</div>
-            <ul>
-                <li>Spearheaded a major architectural consolidation, unifying three separate application codebases (interactive UI, HTML5 banner rendering, video/audio output) into a single, highly resilient Core Rendering Engine.</li>
-                <li>Eliminated system-wide code duplication and maintenance overhead while drastically cutting down regression bugs and quarterly support tickets across all output targets.</li>
-                <li>Led engineering stream in architecting interactive ad builder canvas tools using Vue and Nuxt, integrated with PHP Laravel and JavaScript backend services.</li>
-                <li>Leveraged Node.js Worker Threads for CPU-heavy background rendering tasks and integrated Sentry APM for production error tracking.</li>
-                <li>Utilized MCPs and AI development environments (Cursor, Claude, GitHub Copilot) extensively to construct rapid POCs, maintain complex codebases, and accelerate feature shipping.</li>
-                <li>Optimized developer experience (DX) by improving GitLab CI pipelines and enforcing team linting thresholds.</li>
-            </ul>
+          <div class="item-header">
+            <span class="item-title">Software Engineer &amp; Stream Lead</span>
+            <span class="item-date">2023 &ndash; Present</span>
+          </div>
+          <div class="item-company">Storyteq &mdash; Netherlands</div>
+          <ul>
+            <li>
+              Led the consolidation of three separate application codebases
+              (interactive UI, HTML5 banner rendering, video/audio output) into
+              a single Core Rendering Engine, removing duplicated code and
+              giving all output targets one shared runtime path.
+            </li>
+            <li>
+              Reduced regression bugs and quarterly support tickets across all
+              output targets by replacing duplicated logic with one tested
+              engine.
+            </li>
+            <li>
+              Lead a 5-person engineering stream building an interactive
+              ad-builder canvas with Vue and Nuxt, backed by PHP Laravel and
+              JavaScript services. Own delivery for each quarter's project: plan
+              and prioritize with Product Owners, assign work and unblock
+              teammates.
+            </li>
+            <li>
+              Moved CPU-heavy rendering to Node.js Worker Threads and added
+              Sentry for production error tracking.
+            </li>
+            <li>
+              Improved developer experience by tuning GitLab CI pipelines and
+              enforcing team-wide linting standards.
+            </li>
+            <li>
+              Use Cursor, Claude, GitHub Copilot and MCP daily to build fast
+              proofs of concept, navigate a large legacy codebase and ship
+              features faster.
+            </li>
+          </ul>
+          <p class="item-stack">
+            <strong>Stack:</strong> Vue 2/3, Nuxt 2/3, TypeScript, Node.js,
+            PHP/Laravel, GitLab CI, Sentry
+          </p>
         </div>
 
         <div class="experience-item">
-            <div class="item-header">
-                <span class="item-title">Senior Full-Stack Engineer</span>
-                <span class="item-date">2021 – 2023</span>
-            </div>
-            <div class="item-company">Ucraft — Armenia</div>
-            <ul>
-                <li>Engineered high-performance web builder interfaces using React and Next.js, optimizing Web Vitals, tree-shaking, lazy-loading, and bundle sizes for rendered end-user sites.</li>
-                <li>Architected configurable e-commerce admin features including stock tracking, order analytics, widget design systems, and dynamic branding themes.</li>
-                <li>Implemented comprehensive end-to-end and unit testing pipelines using Playwright, Vitest, and Jest across GitHub Actions CI workflows.</li>
-            </ul>
+          <div class="item-header">
+            <span class="item-title">Senior Full-Stack Engineer</span>
+            <span class="item-date">2021 &ndash; 2023</span>
+          </div>
+          <div class="item-company">Ucraft &mdash; Armenia</div>
+          <ul>
+            <li>
+              Built high-performance website-builder interfaces in React and
+              Next.js, and cut the bundle size of published end-user sites by
+              60% over several iterations: analyzed bundle treemaps, then
+              applied tree-shaking, dependency removal and lazy loading,
+              improving Web Vitals.
+            </li>
+            <li>
+              Designed and built configurable e-commerce admin features: stock
+              tracking, order analytics, a widget design system and dynamic
+              branding themes.
+            </li>
+            <li>
+              Set up end-to-end and unit test pipelines with Playwright, Vitest
+              and Jest, running in GitHub Actions.
+            </li>
+          </ul>
+          <p class="item-stack">
+            <strong>Stack:</strong> React, Next.js, TypeScript, Node.js,
+            Playwright, Vitest, Jest, GitHub Actions
+          </p>
         </div>
 
         <div class="experience-item">
-            <div class="item-header">
-                <span class="item-title">Team Lead & Frontend Lead</span>
-                <span class="item-date">2019 – 2021</span>
-            </div>
-            <div class="item-company">Faraz Pajohan — Iran</div>
-            <ul>
-                <li>Led team through full-stack migration of network device admin software, replacing legacy ExtJS with React and building a custom virtualized rendering component for massive data tables.</li>
-                <li>Re-architected administrative backend service from C CGI scripts to Node.js, establishing full-stack JavaScript ownership, RESTful OpenAPI/Swagger specs, and Keycloak OIDC authentication.</li>
-                <li>Integrated InfluxDB with WebSockets and Unix Sockets for real-time hardware health monitoring dashboards and interactive in-browser sandboxed terminal sessions.</li>
-                <li>Managed roadmap planning directly with Product Owners, mentored entry-level engineers, and secured technical excellence through code reviews and automated CI checks.</li>
-            </ul>
+          <div class="item-header">
+            <span class="item-title">Team Lead &amp; Frontend Lead</span>
+            <span class="item-date">2019 &ndash; 2021</span>
+          </div>
+          <div class="item-company">Faraz Pajohan &mdash; Iran</div>
+          <ul>
+            <li>
+              Led a team of 5 engineers in the migration of a network-device
+              admin application from ExtJS to React, including a custom
+              virtualized rendering component that handled tables of up to
+              65,535 rows entirely in memory.
+            </li>
+            <li>
+              Re-architected the admin backend from C CGI scripts to Node.js,
+              with REST APIs documented in OpenAPI/Swagger and Keycloak OIDC
+              authentication.
+            </li>
+            <li>
+              Built real-time hardware health dashboards (InfluxDB, WebSockets,
+              Unix sockets) and an in-browser sandboxed terminal.
+            </li>
+            <li>
+              Owned roadmap planning with Product Owners, mentored junior
+              engineers, and maintained quality through code reviews and
+              automated CI checks.
+            </li>
+          </ul>
+          <p class="item-stack">
+            <strong>Stack:</strong> React, Node.js, OpenAPI/Swagger,
+            Keycloak/OIDC, InfluxDB, WebSockets
+          </p>
         </div>
 
         <div class="experience-item">
-            <div class="item-header">
-                <span class="item-title">Frontend Engineer</span>
-                <span class="item-date">2017 – 2019</span>
-            </div>
-            <div class="item-company">Hasin — Iran</div>
-            <ul>
-                <li>Engineered visual drag-and-drop workflow tools (AngularJS, JointJS) used across public sector portals, enterprise banking, and government organizations.</li>
-                <li>Executed incremental migration from AngularJS to Angular using Gulp automation scripts, avoiding big-bang disruptions while maintaining feature delivery.</li>
-                <li>Delivered cross-platform mobile and web renderers taking JSON workflow configurations into responsive webviews with Apache Cordova.</li>
-            </ul>
+          <div class="item-header">
+            <span class="item-title">Frontend Engineer</span>
+            <span class="item-date">2017 &ndash; 2019</span>
+          </div>
+          <div class="item-company">Hasin &mdash; Iran</div>
+          <ul>
+            <li>
+              Built visual drag-and-drop workflow tools (AngularJS, JointJS)
+              used in public-sector portals, enterprise banking and government
+              organizations.
+            </li>
+            <li>
+              Migrated the codebase incrementally from AngularJS to Angular
+              using Gulp automation, avoiding a big-bang rewrite while feature
+              delivery continued.
+            </li>
+            <li>
+              Delivered cross-platform mobile and web renderers that turn JSON
+              workflow definitions into responsive webviews with Apache Cordova.
+            </li>
+          </ul>
+          <p class="item-stack">
+            <strong>Stack:</strong> AngularJS, Angular, JointJS, Gulp, Apache
+            Cordova
+          </p>
         </div>
 
         <div class="experience-item">
-            <div class="item-header">
-                <span class="item-title">Software Engineer</span>
-                <span class="item-date">2016 – 2017</span>
-            </div>
-            <div class="item-company">Susha Design Group — Iran</div>
-            <ul>
-                <li>Delivered full-stack web platforms and custom OpenCart e-commerce stores utilizing PHP, JavaScript, and custom Linux VPS hosting setups.</li>
-                <li>Developed a high-performance C++/CUDA packet classifier executing network packet processing directly on GPU hardware.</li>
-            </ul>
+          <div class="item-header">
+            <span class="item-title">Software Engineer</span>
+            <span class="item-date">2016 &ndash; 2017</span>
+          </div>
+          <div class="item-company">Susha Design Group &mdash; Iran</div>
+          <ul>
+            <li>
+              Delivered full-stack web platforms and custom OpenCart e-commerce
+              stores in PHP and JavaScript, hosted on self-managed Linux VPS
+              servers.
+            </li>
+            <li>
+              Developed a C++/CUDA network packet classifier that runs packet
+              processing on the GPU.
+            </li>
+          </ul>
+          <p class="item-stack">
+            <strong>Stack:</strong> PHP, JavaScript, OpenCart, Linux, C++/CUDA
+          </p>
         </div>
-    </section>
-</div>
+      </section>
 
-</body>
+      <section>
+        <h2>Languages</h2>
+        <p class="summary">English &mdash; full professional proficiency</p>
+      </section>
+    </div>
+  </body>
 </html>
