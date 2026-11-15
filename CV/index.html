@@ -196,7 +196,6 @@
 
       .experience-item {
         margin-bottom: 20px;
-        break-inside: avoid;
       }
 
       .item-header {
@@ -319,6 +318,20 @@
         }
         @page {
           margin: 14mm;
+        }
+        /* Let long jobs flow across pages (no big gaps), but avoid ugly splits */
+        h2,
+        .item-header,
+        .item-company,
+        .item-intro {
+          break-after: avoid;
+        }
+        li,
+        .highlight {
+          break-inside: avoid;
+        }
+        .item-stack {
+          break-before: avoid;
         }
       }
     </style>
