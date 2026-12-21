@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101116">
+    <title>VerseFrame — lyric video maker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="shell">
+        <header>
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">V</div>
+                <div>
+                    <h1>VerseFrame</h1>
+                    <p class="eyebrow">Make a lyric video, right in your browser.</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="open-shortcuts" class="button shortcut-button" type="button" aria-haspopup="dialog">Keyboard shortcuts <kbd>?</kbd></button>
+                <div class="local-note">Private · no uploads</div>
+            </div>
+        </header>
+
+        <div class="layout">
+            <div class="column">
+                <section class="card" aria-labelledby="music-heading">
+                    <div class="card-heading">
+                        <h2 id="music-heading">Choose your music</h2>
+                        <span class="step">01 / Audio</span>
+                    </div>
+                    <p class="help">Pick an audio file from your device. It stays on this device and is never uploaded. Save a ZIP backup to continue later.</p>
+                    <div class="project-actions">
+                        <button id="save-progress" class="button" type="button">Save progress (.zip)</button>
+                        <button id="import-progress" class="button" type="button">Import progress</button>
+                        <input id="progress-file" class="visually-hidden" type="file" accept=".zip,application/zip" tabindex="-1" aria-label="Choose a VerseFrame progress ZIP">
+                    </div>
+                    <label for="music-file">Audio file <span class="hint">· shortcut <kbd>U</kbd></span></label>
+                    <input id="music-file" type="file" accept="audio/*">
+                    <div id="upload-status" class="upload-status">No track selected.</div>
+                    <audio id="audio-player" controls hidden></audio>
+                    <div class="seek-control" aria-label="Track position">
+                        <output id="seek-current">00:00.0</output>
+                        <input id="seek-slider" type="range" min="0" max="0" step="0.01" value="0" aria-label="Seek through track" disabled>
+                        <output id="seek-duration">00:00.0</output>
+                    </div>
+                    <div class="player-actions" aria-label="Playback controls">
+                        <button id="play-pause" class="button" type="button" disabled>Play / pause <kbd>Space</kbd></button>
+                        <button id="seek-back" class="button" type="button" disabled>← Back 5s</button>
+                        <button id="seek-forward" class="button" type="button" disabled>Forward 5s →</button>
+                        <button id="add-current-lyric" class="button" type="button">＋ Lyric at playhead</button>
+                    </div>
+                </section>
+
+                <section class="card" aria-labelledby="lyrics-heading">
+                    <div class="card-heading">
+                        <h2 id="lyrics-heading">Time your lyrics</h2>
+                        <span class="step">02 / Lyrics</span>
+                    </div>
+                    <p class="help">Set when each line appears and disappears. Times are in seconds; lines can overlap.</p>
+                    <div id="lyrics-list" class="lyrics-list"></div>
+                    <div class="row-actions">
+                        <button id="add-lyric" class="button" type="button">＋ Add a line</button>
+                        <span class="hint">Use the player to find a moment</span>
+                    </div>
+                </section>
+            </div>
+
+            <section class="card preview-card" aria-labelledby="preview-heading">
+                <div class="card-heading">
+                    <h2 id="preview-heading">Video preview</h2>
+                    <span class="step">03 / Preview</span>
+                </div>
+                <div class="preview-wrap">
+                    <canvas id="preview" width="1280" height="720" aria-label="Preview of your lyric video"></canvas>
+                </div>
+                <div class="preview-caption">
+                    <span>Lyrics follow the audio player</span>
+                    <strong id="current-time">00:00.0</strong>
+                </div>
+                <div class="corner-fields">
+                    <div>
+                        <label for="corner-text">Corner text <span class="hint">(optional, multiple lines)</span></label>
+                        <textarea id="corner-text" maxlength="200" placeholder="Artist name&#10;@handle"></textarea>
+                    </div>
+                    <div>
+                        <label for="corner-position">Position</label>
+                        <select id="corner-position">
+                            <option value="bottom-right">Bottom right</option>
+                            <option value="bottom-left">Bottom left</option>
+                            <option value="top-right">Top right</option>
+                            <option value="top-left">Top left</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="background-field">
+                    <label for="background-file">Background picture <span class="hint">(optional)</span></label>
+                    <input id="background-file" type="file" accept="image/*">
+                    <div id="background-status" class="upload-status">Using the built-in gradient background.</div>
+                </div>
+                <button id="export-video" class="button primary export-button" type="button" disabled>Render fast (offline)</button>
+                <div id="export-status" class="export-status" role="status" aria-live="polite"></div>
+                <div id="render-result" class="render-result" hidden>
+                    <p>Download the finished video with audio. To convert it locally with FFmpeg:</p>
+                    <div class="download-links">
+                        <a id="video-download">Download video + audio (.webm)</a>
+                    </div>
+                    <div class="command-row">
+                        <code id="ffmpeg-command">ffmpeg -i lyrics-video.webm -c:v libx264 -c:a aac lyrics-video.mp4</code>
+                    </div>
+                </div>
+                <p class="privacy">Fast rendering uses Chrome’s local WebCodecs encoders and includes Opus audio in the WebM. It does not play the track in real time. Keep this tab open until encoding finishes.</p>
+            </section>
+        </div>
+    </main>
+
+    <dialog id="shortcut-dialog" aria-labelledby="shortcut-heading">
+        <div class="card-heading">
+            <h2 id="shortcut-heading">Keyboard shortcuts</h2>
+            <span class="step">Quick controls</span>
+        </div>
+        <div class="shortcut-list">
+            <span>Play or pause</span><span><kbd>Space</kbd></span>
+            <span>Seek backward / forward 5 seconds</span><span><kbd>←</kbd> / <kbd>→</kbd></span>
+            <span>Seek backward / forward 1 second</span><span><kbd>Shift</kbd> + <kbd>←</kbd> / <kbd>→</kbd></span>
+            <span>Add a blank line; start carries forward the previous end time</span><span><kbd>N</kbd></span>
+            <span>Open the music upload picker</span><span><kbd>U</kbd></span>
+            <span>Open this shortcut guide</span><span><kbd>?</kbd> or <kbd>H</kbd></span>
+            <span>Close this guide</span><span><kbd>Esc</kbd></span>
+        </div>
+        <form method="dialog"><button class="button primary" type="submit">Done</button></form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="js/project-zip.js"></script>
+    <script src="js/webm-renderer.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,591 @@
+        (() => {
+            const fileInput = document.getElementById('music-file');
+            const audio = document.getElementById('audio-player');
+            const uploadStatus = document.getElementById('upload-status');
+            const lyricsList = document.getElementById('lyrics-list');
+            const canvas = document.getElementById('preview');
+            const ctx = canvas.getContext('2d');
+            const currentTime = document.getElementById('current-time');
+            const cornerText = document.getElementById('corner-text');
+            const cornerPosition = document.getElementById('corner-position');
+            const backgroundFile = document.getElementById('background-file');
+            const backgroundStatus = document.getElementById('background-status');
+            const shortcutDialog = document.getElementById('shortcut-dialog');
+            const seekSlider = document.getElementById('seek-slider');
+            const seekCurrent = document.getElementById('seek-current');
+            const seekDuration = document.getElementById('seek-duration');
+            const exportButton = document.getElementById('export-video');
+            const exportStatus = document.getElementById('export-status');
+            const renderResult = document.getElementById('render-result');
+            const videoDownload = document.getElementById('video-download');
+            const progressFile = document.getElementById('progress-file');
+            const saveProgressButton = document.getElementById('save-progress');
+            const importProgressButton = document.getElementById('import-progress');
+            const toast = document.getElementById('toast');
+            let audioUrl = null;
+            let musicFile = null;
+            let backgroundUrl = null;
+            let backgroundImage = null;
+            let backgroundAsset = null;
+            let backgroundLoadPromise = Promise.resolve();
+            let exportSnapshot = null;
+            let renderUrls = [];
+            let isRendering = false;
+            let isProjectBusy = false;
+            let toastTimer = null;
+
+            function formatTime(seconds) {
+                if (!Number.isFinite(seconds)) return '00:00.0';
+                const minutes = Math.floor(seconds / 60);
+                const remainder = (seconds % 60).toFixed(1).padStart(4, '0');
+                return `${String(minutes).padStart(2, '0')}:${remainder}`;
+            }
+
+            function makeLyricRow(start = '', end = '', text = '') {
+                const row = document.createElement('div');
+                row.className = 'lyric-row';
+
+                const fields = [
+                    { label: 'Start (s)', type: 'number', value: start, min: '0', step: '0.1', className: 'lyric-start' },
+                    { label: 'End (s)', type: 'number', value: end, min: '0', step: '0.1', className: 'lyric-end' },
+                    { label: 'Lyric', type: 'text', value: text, placeholder: 'Type a line…', className: 'lyric-text' }
+                ];
+                for (const field of fields) {
+                    const wrapper = document.createElement('div');
+                    const label = document.createElement('label');
+                    const input = document.createElement('input');
+                    label.textContent = field.label;
+                    input.type = field.type;
+                    input.value = field.value;
+                    input.className = field.className;
+                    if (field.min) input.min = field.min;
+                    if (field.step) input.step = field.step;
+                    if (field.placeholder) input.placeholder = field.placeholder;
+                    input.addEventListener('input', drawPreview);
+                    wrapper.append(label, input);
+                    row.append(wrapper);
+                }
+
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'remove-row';
+                remove.setAttribute('aria-label', 'Remove lyric line');
+                remove.title = 'Remove line';
+                remove.textContent = '×';
+                remove.addEventListener('click', () => {
+                    row.remove();
+                    updateEmptyState();
+                    drawPreview();
+                });
+                row.append(remove);
+                lyricsList.append(row);
+                updateEmptyState();
+                return row;
+            }
+
+            function updateEmptyState() {
+                const existing = lyricsList.querySelector('.empty-state');
+                const hasRows = Boolean(lyricsList.querySelector('.lyric-row'));
+                if (hasRows && existing) existing.remove();
+                if (!hasRows && !existing) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-state';
+                    empty.textContent = 'No lyric lines yet. Add one to get started.';
+                    lyricsList.append(empty);
+                }
+            }
+
+            function getLyricValues() {
+                return [...lyricsList.querySelectorAll('.lyric-row')].map(row => ({
+                    start: row.querySelector('.lyric-start').value,
+                    end: row.querySelector('.lyric-end').value,
+                    text: row.querySelector('.lyric-text').value
+                }));
+            }
+
+            function readLyrics() {
+                return getLyricValues().map(line => ({
+                    start: Number(line.start),
+                    end: Number(line.end),
+                    text: line.text.trim()
+                })).filter(line => line.text && Number.isFinite(line.start) && Number.isFinite(line.end) && line.start >= 0 && line.end > line.start);
+            }
+
+            function wrapText(text, maxWidth, font, drawingContext = ctx) {
+                drawingContext.font = font;
+                const words = text.split(/\s+/);
+                const lines = [];
+                let line = '';
+                for (const word of words) {
+                    const candidate = line ? `${line} ${word}` : word;
+                    if (line && drawingContext.measureText(candidate).width > maxWidth) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = candidate;
+                    }
+                }
+                if (line) lines.push(line);
+                return lines;
+            }
+
+            function drawTextBacking(drawingContext, x, y, width, height, radius) {
+                drawingContext.fillStyle = 'rgba(0, 0, 0, .72)';
+                drawingContext.beginPath();
+                drawingContext.roundRect(x, y, width, height, radius);
+                drawingContext.fill();
+            }
+
+            function drawPreview(time = audio.currentTime || 0, targetCanvas = canvas) {
+                const drawingContext = targetCanvas === canvas ? ctx : targetCanvas.getContext('2d');
+                const width = targetCanvas.width;
+                const height = targetCanvas.height;
+                const image = exportSnapshot ? exportSnapshot.backgroundImage : backgroundImage;
+                if (image && image.complete && image.naturalWidth) {
+                    drawingContext.fillStyle = '#090a0d';
+                    drawingContext.fillRect(0, 0, width, height);
+                    const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+                    const imageWidth = image.naturalWidth * scale;
+                    const imageHeight = image.naturalHeight * scale;
+                    drawingContext.drawImage(image, (width - imageWidth) / 2, (height - imageHeight) / 2, imageWidth, imageHeight);
+                    drawingContext.fillStyle = 'rgba(5, 6, 10, .38)';
+                    drawingContext.fillRect(0, 0, width, height);
+                } else {
+                    const gradient = drawingContext.createLinearGradient(0, 0, width, height);
+                    gradient.addColorStop(0, '#1d2130');
+                    gradient.addColorStop(.52, '#11131a');
+                    gradient.addColorStop(1, '#281e2a');
+                    drawingContext.fillStyle = gradient;
+                    drawingContext.fillRect(0, 0, width, height);
+
+                    drawingContext.fillStyle = 'rgba(196, 242, 103, 0.08)';
+                    drawingContext.beginPath();
+                    drawingContext.arc(width * .78, height * .32, height * .3, 0, Math.PI * 2);
+                    drawingContext.fill();
+                }
+
+                const lyrics = exportSnapshot ? exportSnapshot.lyrics : readLyrics();
+                const activeLines = lyrics.filter(line => time >= line.start && time < line.end);
+                if (activeLines.length) {
+                    const font = '700 58px system-ui, sans-serif';
+                    const lines = activeLines.flatMap(line => wrapText(line.text, width * .78, font, drawingContext));
+                    const lineHeight = 76;
+                    drawingContext.font = font;
+                    const boxWidth = Math.min(width * .9, Math.max(...lines.map(line => drawingContext.measureText(line).width)) + 48);
+                    const boxHeight = lines.length * lineHeight + 28;
+                    drawTextBacking(drawingContext, (width - boxWidth) / 2, (height - boxHeight) / 2, boxWidth, boxHeight, 14);
+                    const startY = height / 2 - ((lines.length - 1) * lineHeight) / 2;
+                    drawingContext.textAlign = 'center';
+                    drawingContext.textBaseline = 'middle';
+                    drawingContext.font = font;
+                    drawingContext.shadowColor = 'rgba(0, 0, 0, .55)';
+                    drawingContext.shadowBlur = 18;
+                    drawingContext.fillStyle = '#fffef9';
+                    lines.forEach((line, index) => drawingContext.fillText(line, width / 2, startY + index * lineHeight, width * .82));
+                    drawingContext.shadowBlur = 0;
+                } else {
+                    drawingContext.textAlign = 'center';
+                    drawingContext.textBaseline = 'middle';
+                    drawingContext.font = '600 27px system-ui, sans-serif';
+                    drawingContext.fillStyle = 'rgba(255,255,255,.32)';
+                    if (!audio.src) drawingContext.fillText('Your video preview', width / 2, height / 2);
+                }
+
+                const text = exportSnapshot ? exportSnapshot.cornerText : cornerText.value.trim();
+                const position = exportSnapshot ? exportSnapshot.position : cornerPosition.value;
+                if (text) {
+                    const margin = 36;
+                    const isLeft = position.endsWith('left');
+                    const isTop = position.startsWith('top');
+                    drawingContext.textAlign = isLeft ? 'left' : 'right';
+                    drawingContext.textBaseline = isTop ? 'top' : 'bottom';
+                    drawingContext.font = '600 23px system-ui, sans-serif';
+                    const cornerLines = text.split('\n').flatMap(line => wrapText(line, width * .45, '600 23px system-ui, sans-serif', drawingContext));
+                    const lineHeight = 30;
+                    const padding = 12;
+                    const cornerWidth = Math.min(width * .5, Math.max(...cornerLines.map(line => drawingContext.measureText(line).width)) + padding * 2);
+                    const cornerHeight = cornerLines.length * lineHeight + padding * 2;
+                    const cornerX = isLeft ? margin - padding : width - margin - cornerWidth;
+                    const cornerY = isTop ? margin - padding : height - margin - cornerHeight;
+                    drawTextBacking(drawingContext, cornerX, cornerY, cornerWidth, cornerHeight, 9);
+                    drawingContext.fillStyle = 'rgba(255,255,255,.9)';
+                    drawingContext.shadowColor = 'rgba(0,0,0,.7)';
+                    drawingContext.shadowBlur = 8;
+                    cornerLines.forEach((line, index) => {
+                        const x = isLeft ? cornerX + padding : cornerX + cornerWidth - padding;
+                        const y = isTop
+                            ? cornerY + padding + index * lineHeight
+                            : cornerY + cornerHeight - padding - (cornerLines.length - 1 - index) * lineHeight;
+                        drawingContext.fillText(line, x, y, width * .45);
+                    });
+                    drawingContext.shadowBlur = 0;
+                }
+
+                if (targetCanvas === canvas) currentTime.textContent = formatTime(time);
+            }
+
+            function updateSeekControls() {
+                const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+                seekSlider.max = String(duration);
+                seekSlider.value = String(Math.min(audio.currentTime || 0, duration));
+                seekSlider.disabled = !duration;
+                seekCurrent.textContent = formatTime(audio.currentTime || 0);
+                seekDuration.textContent = formatTime(duration);
+                for (const id of ['play-pause', 'seek-back', 'seek-forward']) {
+                    document.getElementById(id).disabled = !duration;
+                }
+            }
+
+            function setExportMessage(message, type = '') {
+                exportStatus.textContent = message;
+                exportStatus.className = `export-status${type ? ` ${type}` : ''}`;
+            }
+
+            async function saveProgress() {
+                if (isProjectBusy || isRendering) return;
+                isProjectBusy = true;
+                saveProgressButton.disabled = true;
+                importProgressButton.disabled = true;
+                exportButton.disabled = true;
+                showToast('Preparing your progress ZIP…');
+                try {
+                    const savedMusic = musicFile;
+                    const savedBackground = backgroundAsset;
+                    const project = {
+                        app: 'VerseFrame',
+                        version: 1,
+                        lyrics: getLyricValues(),
+                        cornerText: cornerText.value,
+                        cornerPosition: cornerPosition.value,
+                        currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+                        volume: audio.volume,
+                        playbackRate: audio.playbackRate,
+                        muted: audio.muted,
+                        music: savedMusic ? {
+                            entry: 'music.bin',
+                            name: savedMusic.name,
+                            type: savedMusic.type || 'application/octet-stream',
+                            lastModified: savedMusic.lastModified
+                        } : null,
+                        background: savedBackground ? {
+                            entry: 'background.bin',
+                            name: savedBackground.name,
+                            type: savedBackground.type || 'application/octet-stream',
+                            lastModified: savedBackground.lastModified
+                        } : null
+                    };
+                    const entries = [{
+                        name: 'project.json',
+                        data: new TextEncoder().encode(JSON.stringify(project, null, 2))
+                    }];
+                    if (savedMusic) entries.push({ name: 'music.bin', data: new Uint8Array(await savedMusic.arrayBuffer()) });
+                    if (savedBackground) entries.push({ name: 'background.bin', data: new Uint8Array(await savedBackground.arrayBuffer()) });
+                    const archive = await VerseFrameProjectZip.createProgressZip(entries);
+                    const url = URL.createObjectURL(archive);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'verseframe-progress.zip';
+                    document.body.append(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                    showToast('Progress ZIP saved. You can import it later to continue.');
+                } catch (error) {
+                    showToast(error instanceof Error ? `Could not save progress: ${error.message}` : 'Could not save progress.', 'error');
+                } finally {
+                    isProjectBusy = false;
+                    saveProgressButton.disabled = false;
+                    importProgressButton.disabled = false;
+                    exportButton.disabled = !musicFile;
+                }
+            }
+
+            async function importProgress(file) {
+                if (isProjectBusy || isRendering) return;
+                isProjectBusy = true;
+                saveProgressButton.disabled = true;
+                importProgressButton.disabled = true;
+                exportButton.disabled = true;
+                showToast('Importing your progress…');
+                try {
+                    const files = await VerseFrameProjectZip.readProgressZip(file);
+                    const project = VerseFrameProjectZip.validateProgressProject(
+                        JSON.parse(new TextDecoder().decode(files.get('project.json'))),
+                        files
+                    );
+                    const importedMusic = project.music
+                        ? new File([files.get('music.bin')], project.music.name, { type: project.music.type, lastModified: project.music.lastModified })
+                        : null;
+                    const importedBackground = project.background
+                        ? new File([files.get('background.bin')], project.background.name, { type: project.background.type, lastModified: project.background.lastModified })
+                        : null;
+
+                    clearRenderResults();
+                    fileInput.value = '';
+                    backgroundFile.value = '';
+                    lyricsList.replaceChildren();
+                    for (const line of project.lyrics) makeLyricRow(line.start, line.end, line.text);
+                    updateEmptyState();
+                    cornerText.value = project.cornerText;
+                    cornerPosition.value = project.cornerPosition;
+                    if (project.volume !== undefined) audio.volume = project.volume;
+                    if (project.playbackRate !== undefined) audio.playbackRate = project.playbackRate;
+                    if (project.muted !== undefined) audio.muted = project.muted;
+                    if (importedMusic) loadMusicFile(importedMusic, project.currentTime || 0);
+                    else clearMusicFile();
+                    if (importedBackground) await loadBackgroundFile(importedBackground);
+                    else clearBackgroundFile();
+                    drawPreview();
+                    showToast('Progress imported. You can continue where you left off.');
+                } catch (error) {
+                    showToast(error instanceof Error ? `Could not import progress: ${error.message}` : 'Could not import progress.', 'error');
+                } finally {
+                    progressFile.value = '';
+                    isProjectBusy = false;
+                    saveProgressButton.disabled = false;
+                    importProgressButton.disabled = false;
+                    exportButton.disabled = !musicFile;
+                }
+            }
+
+            function showToast(message, type = '') {
+                toast.textContent = message;
+                toast.className = `toast visible${type ? ` ${type}` : ''}`;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.classList.remove('visible'), 8_000);
+            }
+
+            saveProgressButton.addEventListener('click', saveProgress);
+            importProgressButton.addEventListener('click', () => progressFile.click());
+            progressFile.addEventListener('change', () => {
+                const file = progressFile.files && progressFile.files[0];
+                if (file) importProgress(file);
+            });
+            setInterval(() => showToast('Don’t forget to save your progress'), 150_000);
+
+            function loadMusicFile(file, seekTime = 0) {
+                musicFile = file;
+                clearRenderResults();
+                if (audioUrl) URL.revokeObjectURL(audioUrl);
+                audioUrl = URL.createObjectURL(file);
+                audio.addEventListener('loadedmetadata', () => {
+                    if (seekTime > 0 && Number.isFinite(audio.duration)) {
+                        audio.currentTime = Math.min(seekTime, audio.duration);
+                    }
+                    updateSeekControls();
+                    drawPreview();
+                }, { once: true });
+                audio.src = audioUrl;
+                audio.hidden = false;
+                uploadStatus.textContent = `${file.name} · ${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+                exportButton.disabled = isRendering || isProjectBusy;
+                setExportMessage('');
+                updateSeekControls();
+                drawPreview();
+            }
+
+            function clearMusicFile() {
+                musicFile = null;
+                if (audioUrl) URL.revokeObjectURL(audioUrl);
+                audioUrl = null;
+                audio.pause();
+                audio.removeAttribute('src');
+                audio.load();
+                audio.hidden = true;
+                uploadStatus.textContent = 'No track selected.';
+                exportButton.disabled = true;
+                updateSeekControls();
+                drawPreview();
+            }
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files && fileInput.files[0];
+                if (file) loadMusicFile(file);
+            });
+
+            function addLyricAtPlayhead() {
+                const start = Math.max(0, audio.currentTime || 0);
+                const row = makeLyricRow(start.toFixed(1), (start + 3).toFixed(1));
+                row.querySelector('.lyric-text').focus();
+            }
+
+            function addBlankLyric() {
+                const rows = [...lyricsList.querySelectorAll('.lyric-row')];
+                const previousEnd = rows.length ? rows[rows.length - 1].querySelector('.lyric-end').value.trim() : '';
+                const row = makeLyricRow(previousEnd, '', '');
+                row.querySelector('.lyric-start').focus();
+            }
+
+            function seekBy(seconds) {
+                if (!Number.isFinite(audio.duration)) return;
+                audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + seconds));
+                drawPreview();
+                updateSeekControls();
+            }
+
+            document.getElementById('add-lyric').addEventListener('click', () => makeLyricRow());
+            document.getElementById('add-current-lyric').addEventListener('click', addLyricAtPlayhead);
+            document.getElementById('play-pause').addEventListener('click', () => {
+                if (audio.paused) {
+                    audio.play().catch(error => setExportMessage(error.message || 'Could not play this audio file.', 'error'));
+                } else {
+                    audio.pause();
+                }
+            });
+            document.getElementById('seek-back').addEventListener('click', () => seekBy(-5));
+            document.getElementById('seek-forward').addEventListener('click', () => seekBy(5));
+            seekSlider.addEventListener('input', () => {
+                audio.currentTime = Number(seekSlider.value);
+                drawPreview();
+                updateSeekControls();
+            });
+            document.getElementById('open-shortcuts').addEventListener('click', () => shortcutDialog.showModal());
+            audio.addEventListener('timeupdate', updateSeekControls);
+            audio.addEventListener('timeupdate', drawPreview);
+            audio.addEventListener('seeked', updateSeekControls);
+            audio.addEventListener('seeked', drawPreview);
+            audio.addEventListener('loadedmetadata', updateSeekControls);
+            audio.addEventListener('loadedmetadata', drawPreview);
+            cornerText.addEventListener('input', drawPreview);
+            cornerPosition.addEventListener('change', drawPreview);
+            function clearBackgroundFile() {
+                backgroundAsset = null;
+                if (backgroundUrl) URL.revokeObjectURL(backgroundUrl);
+                backgroundUrl = null;
+                backgroundImage = null;
+                backgroundLoadPromise = Promise.resolve();
+                backgroundFile.value = '';
+                backgroundStatus.textContent = 'Using the built-in gradient background.';
+                drawPreview();
+            }
+
+            function loadBackgroundFile(file) {
+                backgroundAsset = file;
+                clearRenderResults();
+                if (backgroundUrl) URL.revokeObjectURL(backgroundUrl);
+                backgroundUrl = URL.createObjectURL(file);
+                backgroundImage = null;
+                backgroundStatus.textContent = `Loading ${file.name}…`;
+                const image = new Image();
+                const imageUrl = backgroundUrl;
+                backgroundLoadPromise = new Promise(resolve => {
+                    image.onload = () => {
+                        if (backgroundUrl === imageUrl) {
+                            backgroundImage = image;
+                            backgroundStatus.textContent = `${file.name} · ${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+                            drawPreview();
+                        }
+                        resolve();
+                    };
+                    image.onerror = () => {
+                        if (backgroundUrl === imageUrl) {
+                            backgroundStatus.textContent = 'Could not load this picture. Choose another image.';
+                            backgroundFile.value = '';
+                            backgroundAsset = null;
+                        }
+                        resolve();
+                    };
+                });
+                image.src = backgroundUrl;
+                return backgroundLoadPromise;
+            }
+
+            backgroundFile.addEventListener('change', () => {
+                const file = backgroundFile.files && backgroundFile.files[0];
+                if (file) loadBackgroundFile(file);
+            });
+            updateEmptyState();
+            updateSeekControls();
+            drawPreview();
+            const animatePreview = () => {
+                drawPreview();
+                requestAnimationFrame(animatePreview);
+            };
+            requestAnimationFrame(animatePreview);
+
+            document.addEventListener('keydown', event => {
+                if (shortcutDialog.open) return;
+                const target = event.target;
+                const isNumberControl = target instanceof HTMLElement && target.matches('input[type="number"], input[type="range"]');
+                if (event.key.toLowerCase() === 'n' && isNumberControl) {
+                    event.preventDefault();
+                    addBlankLyric();
+                    return;
+                }
+                if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select, button'))) return;
+                if (event.code === 'Space') {
+                    event.preventDefault();
+                    document.getElementById('play-pause').click();
+                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    const amount = event.shiftKey ? 1 : 5;
+                    seekBy(event.key === 'ArrowLeft' ? -amount : amount);
+                } else if (event.key.toLowerCase() === 'n') {
+                    event.preventDefault();
+                    addBlankLyric();
+                } else if (event.key.toLowerCase() === 'u') {
+                    event.preventDefault();
+                    fileInput.click();
+                } else if (event.key.toLowerCase() === 'h' || event.key === '?') {
+                    event.preventDefault();
+                    shortcutDialog.showModal();
+                }
+            });
+
+            function clearRenderResults() {
+                renderUrls.forEach(url => URL.revokeObjectURL(url));
+                renderUrls = [];
+                renderResult.hidden = true;
+            }
+
+            exportButton.addEventListener('click', async () => {
+                if (isRendering || isProjectBusy) return;
+                isRendering = true;
+                exportButton.disabled = true;
+                saveProgressButton.disabled = true;
+                importProgressButton.disabled = true;
+                clearRenderResults();
+                setExportMessage('Decoding audio locally…');
+
+                try {
+                    const file = musicFile;
+                    if (!file) throw new Error('Choose an audio file before rendering.');
+                    await backgroundLoadPromise;
+                    exportSnapshot = {
+                        lyrics: readLyrics(),
+                        cornerText: cornerText.value.trim(),
+                        position: cornerPosition.value,
+                        backgroundImage
+                    };
+                    const audioBuffer = await VerseFrameRenderer.decodeAudioFile(file);
+                    setExportMessage('Encoding audio offline…');
+                    const { packets: audioPackets, opusHead } = await VerseFrameRenderer.encodeAudio(audioBuffer, setExportMessage);
+                    setExportMessage('Encoding video offline…');
+                    const videoPackets = await VerseFrameRenderer.encodeVideo(audioBuffer, { canvas, drawPreview, onProgress: setExportMessage });
+                    const videoBlob = VerseFrameRenderer.createWebmBlob(
+                        videoPackets,
+                        audioPackets,
+                        opusHead,
+                        canvas.width,
+                        canvas.height,
+                        audioBuffer.duration
+                    );
+                    const videoUrl = URL.createObjectURL(videoBlob);
+                    renderUrls = [videoUrl];
+                    videoDownload.href = videoUrl;
+                    videoDownload.download = 'lyrics-video.webm';
+                    renderResult.hidden = false;
+                    setExportMessage('Fast render complete. The WebM contains both the video and audio tracks.', 'success');
+                    showToast('Video exported. Don’t forget to save your progress.');
+                } catch (error) {
+                    setExportMessage(error instanceof Error ? error.message : 'Something went wrong while rendering.', 'error');
+                } finally {
+                    exportSnapshot = null;
+                    isRendering = false;
+                    exportButton.disabled = !musicFile;
+                    saveProgressButton.disabled = false;
+                    importProgressButton.disabled = false;
+                    drawPreview();
+                }
+            });
+        })();
