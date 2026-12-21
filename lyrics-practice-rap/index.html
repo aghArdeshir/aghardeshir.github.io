@@ -39,18 +39,6 @@
                     <label for="music-file">Audio file <span class="hint">· shortcut <kbd>U</kbd></span></label>
                     <input id="music-file" type="file" accept="audio/*">
                     <div id="upload-status" class="upload-status">No track selected.</div>
-                    <audio id="audio-player" controls hidden></audio>
-                    <div class="seek-control" aria-label="Track position">
-                        <output id="seek-current">00:00.0</output>
-                        <input id="seek-slider" type="range" min="0" max="0" step="0.01" value="0" aria-label="Seek through track" disabled>
-                        <output id="seek-duration">00:00.0</output>
-                    </div>
-                    <div class="player-actions" aria-label="Playback controls">
-                        <button id="play-pause" class="button" type="button" disabled>Play / pause <kbd>Space</kbd></button>
-                        <button id="seek-back" class="button" type="button" disabled>← Back 5s</button>
-                        <button id="seek-forward" class="button" type="button" disabled>Forward 5s →</button>
-                        <button id="add-current-lyric" class="button" type="button">＋ Lyric at playhead</button>
-                    </div>
                 </section>
 
                 <section class="card" aria-labelledby="lyrics-heading">
@@ -77,7 +65,7 @@
                 </div>
                 <div class="preview-caption">
                     <span>Lyrics follow the audio player</span>
-                    <strong id="current-time">00:00.0</strong>
+                    <strong><span id="current-time">00:00.0</span> <span id="current-seconds">0s</span></strong>
                 </div>
                 <div class="corner-fields">
                     <div>
@@ -114,6 +102,28 @@
             </section>
         </div>
     </main>
+
+    <div id="playback-dock" class="playback-dock" hidden>
+        <div class="playback-dock-inner">
+            <div id="player-track-title" class="player-track-title"></div>
+            <audio id="audio-player" controls></audio>
+            <div class="seek-control" aria-label="Track position">
+                <output id="seek-current">00:00.0</output>
+                <input id="seek-slider" type="range" min="0" max="0" step="0.01" value="0" aria-label="Seek through track" disabled>
+                <output id="seek-duration">00:00.0</output>
+            </div>
+            <div class="player-actions" aria-label="Playback controls">
+                <button id="play-pause" class="button" type="button" disabled>Play / pause <kbd>Space</kbd></button>
+                <button id="seek-back" class="button" type="button" disabled>← Back 5s</button>
+                <button id="seek-forward" class="button" type="button" disabled>Forward 5s →</button>
+                <button id="add-current-lyric" class="button" type="button">＋ Lyric at playhead</button>
+            </div>
+        </div>
+    </div>
+    <div id="floating-preview" class="floating-preview" aria-label="Floating video preview">
+        <div class="floating-preview-title">Video preview</div>
+        <canvas id="floating-preview-canvas" width="1280" height="720" aria-hidden="true"></canvas>
+    </div>
 
     <dialog id="shortcut-dialog" aria-labelledby="shortcut-heading">
         <div class="card-heading">

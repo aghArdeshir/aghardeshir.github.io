@@ -13,6 +13,7 @@
         * { box-sizing: border-box; }
 
         body { margin: 0; min-width: 320px; }
+        body.has-audio .shell { padding-bottom: 240px; }
 
         .shell { width: 100%; margin: 0 auto; padding: 38px clamp(14px, 3vw, 42px) 64px; }
 
@@ -50,6 +51,25 @@
         audio { display: block; width: 100%; margin-top: 16px; }
         audio[hidden] { display: none; }
         .player-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .playback-dock {
+            position: fixed; z-index: 15; right: 0; bottom: 0; left: 0; padding: 10px clamp(14px, 3vw, 42px) max(12px, env(safe-area-inset-bottom));
+            border-top: 1px solid #383941; background: rgba(16, 17, 22, .96); box-shadow: 0 -12px 36px #0008;
+            backdrop-filter: blur(14px);
+        }
+        .playback-dock[hidden] { display: none; }
+        .playback-dock-inner { width: 100%; margin: 0 auto; }
+        .player-track-title { overflow: hidden; color: #d0cfd5; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+        .playback-dock audio { margin-top: 4px; }
+        .playback-dock .seek-control { margin-top: 2px; }
+        .playback-dock .player-actions { margin-top: 4px; }
+        .floating-preview {
+            position: fixed; z-index: 14; right: 20px; bottom: calc(var(--playback-dock-height, 0px) + 18px); width: min(320px, calc(100vw - 28px));
+            overflow: hidden; border: 1px solid #474852; border-radius: 12px; background: #101116; box-shadow: 0 12px 42px #000b;
+            opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .18s, transform .18s, visibility .18s; pointer-events: none;
+        }
+        .floating-preview.visible { opacity: 1; visibility: visible; transform: translateY(0); }
+        .floating-preview-title { padding: 8px 11px; color: #d0cfd5; font-size: 10px; font-weight: 700; }
+        .floating-preview canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
         .project-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
         .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
         .seek-control { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 10px; }
@@ -61,6 +81,11 @@
         .lyric-row { display: grid; grid-template-columns: 76px 76px minmax(0, 1fr) 32px; gap: 8px; align-items: end; }
         .lyric-row label { font-size: 10px; }
         .lyric-row input { height: 36px; padding: 0 8px; }
+        .lyric-row input[aria-invalid="true"] { border-color: #b95858; }
+        .lyric-duration { grid-column: 1 / -1; margin: -4px 0 0; color: var(--muted); font-size: 10px; }
+        .lyric-duration[hidden] { display: none; }
+        .lyric-time-error { grid-column: 1 / -1; margin: -4px 0 0; color: #ff9a9a; font-size: 10px; line-height: 1.4; }
+        .lyric-time-error[hidden] { display: none; }
         .remove-row { width: 32px; height: 36px; padding: 0; border: 1px solid #35363f; border-radius: 8px; background: #202127; color: #aaa9b1; cursor: pointer; font-size: 17px; }
         .remove-row:hover { color: #ff9a9a; border-color: #754747; }
         .empty-state { padding: 17px; border: 1px dashed #363740; border-radius: 9px; color: #898892; text-align: center; font-size: 12px; }
@@ -74,7 +99,7 @@
         .button.primary:hover:not(:disabled) { background: #d3ff7e; }
         .row-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; }
         .hint { color: var(--muted); font-size: 10px; }
-        .preview-card { position: static; }
+        .preview-card { position: static; margin-inline: calc(-1 * clamp(14px, 3vw, 42px)); }
         .preview-wrap { overflow: hidden; border: 1px solid #34353d; border-radius: 10px; background: #090a0d; }
         canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
         .preview-caption { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 10px; }
@@ -123,4 +148,10 @@
             .card { padding: 16px; }
             .lyric-row { grid-template-columns: 64px 64px minmax(0, 1fr) 30px; gap: 6px; }
             .corner-fields { grid-template-columns: 1fr; }
+            .preview-card { margin-inline: -14px; }
+            body.has-audio .shell { padding-bottom: 265px; }
+            .playback-dock { padding-right: 14px; padding-left: 14px; }
+            .playback-dock .player-actions { gap: 6px; }
+            .playback-dock .button { min-height: 34px; padding: 0 9px; font-size: 10px; }
+            .floating-preview { right: 14px; }
         }

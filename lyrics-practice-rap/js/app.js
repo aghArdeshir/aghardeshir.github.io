@@ -6,6 +6,7 @@
             const canvas = document.getElementById('preview');
             const ctx = canvas.getContext('2d');
             const currentTime = document.getElementById('current-time');
+            const currentSeconds = document.getElementById('current-seconds');
             const cornerText = document.getElementById('corner-text');
             const cornerPosition = document.getElementById('corner-position');
             const backgroundFile = document.getElementById('background-file');
@@ -14,6 +15,11 @@
             const seekSlider = document.getElementById('seek-slider');
             const seekCurrent = document.getElementById('seek-current');
             const seekDuration = document.getElementById('seek-duration');
+            const playbackDock = document.getElementById('playback-dock');
+            const playerTrackTitle = document.getElementById('player-track-title');
+            const floatingPreview = document.getElementById('floating-preview');
+            const floatingPreviewCanvas = document.getElementById('floating-preview-canvas');
+            const mainPreviewWrap = document.querySelector('.preview-wrap');
             const exportButton = document.getElementById('export-video');
             const exportStatus = document.getElementById('export-status');
             const renderResult = document.getElementById('render-result');
@@ -33,6 +39,8 @@
             let isRendering = false;
             let isProjectBusy = false;
             let toastTimer = null;
+            let lyricErrorId = 0;
+            let mainPreviewIsVisible = true;
 
             function formatTime(seconds) {
                 if (!Number.isFinite(seconds)) return '00:00.0';
@@ -46,8 +54,8 @@
                 row.className = 'lyric-row';
 
                 const fields = [
-                    { label: 'Start (s)', type: 'number', value: start, min: '0', step: '0.1', className: 'lyric-start' },
-                    { label: 'End (s)', type: 'number', value: end, min: '0', step: '0.1', className: 'lyric-end' },
+                    { label: 'Start (s)', type: 'number', value: start, min: '0', step: '1', className: 'lyric-start' },
+                    { label: 'End (s)', type: 'number', value: end, min: '0', step: '1', className: 'lyric-end' },
                     { label: 'Lyric', type: 'text', value: text, placeholder: 'Type a line…', className: 'lyric-text' }
                 ];
                 for (const field of fields) {
@@ -61,7 +69,12 @@
                     if (field.min) input.min = field.min;
                     if (field.step) input.step = field.step;
                     if (field.placeholder) input.placeholder = field.placeholder;
-                    input.addEventListener('input', drawPreview);
+                    input.addEventListener('input', () => {
+                        if (input.classList.contains('lyric-end')) alignNextLyricStart(row);
+                        if (input.classList.contains('lyric-start')) alignPreviousLyricEnd(row);
+                        updateLyricValidation();
+                        drawPreview();
+                    });
                     wrapper.append(label, input);
                     row.append(wrapper);
                 }
@@ -78,8 +91,23 @@
                     drawPreview();
                 });
                 row.append(remove);
+                const duration = document.createElement('p');
+                duration.className = 'lyric-duration';
+                duration.hidden = true;
+                row.append(duration);
+                const error = document.createElement('p');
+                error.className = 'lyric-time-error';
+                error.id = `lyric-time-error-${++lyricErrorId}`;
+                error.hidden = true;
+                error.setAttribute('role', 'status');
+                error.setAttribute('aria-live', 'polite');
+                for (const input of row.querySelectorAll('.lyric-start, .lyric-end')) {
+                    input.setAttribute('aria-describedby', error.id);
+                }
+                row.append(error);
                 lyricsList.append(row);
                 updateEmptyState();
+                updateLyricValidation();
                 return row;
             }
 
@@ -103,12 +131,72 @@
                 }));
             }
 
+            function updateLyricValidation() {
+                for (const row of lyricsList.querySelectorAll('.lyric-row')) {
+                    const startInput = row.querySelector('.lyric-start');
+                    const endInput = row.querySelector('.lyric-end');
+                    const error = row.querySelector('.lyric-time-error');
+                    const hasText = row.querySelector('.lyric-text').value.trim().length > 0;
+                    const startRaw = startInput.value.trim();
+                    const endRaw = endInput.value.trim();
+                    const start = Number(startRaw);
+                    const end = Number(endRaw);
+                    const valid = startRaw !== '' && endRaw !== '' &&
+                        Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end > start;
+                    const invalid = hasText && !valid;
+                    const duration = row.querySelector('.lyric-duration');
+                    startInput.toggleAttribute('aria-invalid', invalid);
+                    endInput.toggleAttribute('aria-invalid', invalid);
+                    duration.hidden = !valid;
+                    const durationSeconds = end - start;
+                    const displayedDuration = Number.isInteger(durationSeconds) ? durationSeconds : durationSeconds.toFixed(1);
+                    duration.textContent = valid ? `Duration: ${displayedDuration} seconds` : '';
+                    error.hidden = !invalid;
+                    error.textContent = invalid ? 'Enter a valid start and end time; the end time must be after the start.' : '';
+                }
+            }
+
+            function alignNextLyricStart(row) {
+                const endInput = row.querySelector('.lyric-end');
+                const endRaw = endInput.value.trim();
+                const end = Number(endRaw);
+                if (!endRaw || !Number.isFinite(end) || end < 0) return;
+
+                const rows = [...lyricsList.querySelectorAll('.lyric-row')];
+                const nextRow = rows[rows.indexOf(row) + 1];
+                if (!nextRow) return;
+                const nextStart = nextRow.querySelector('.lyric-start');
+                const nextRaw = nextStart.value.trim();
+                if (!nextRaw || !Number.isFinite(Number(nextRaw)) || Number(nextRaw) < end) {
+                    nextStart.value = endRaw;
+                }
+            }
+
+            function alignPreviousLyricEnd(row) {
+                const startInput = row.querySelector('.lyric-start');
+                const startRaw = startInput.value.trim();
+                const start = Number(startRaw);
+                if (!startRaw || !Number.isFinite(start) || start < 0) return;
+
+                const rows = [...lyricsList.querySelectorAll('.lyric-row')];
+                const previousRow = rows[rows.indexOf(row) - 1];
+                if (!previousRow) return;
+                const previousEnd = previousRow.querySelector('.lyric-end');
+                const previousEndValue = previousEnd.value.trim();
+                if (previousEndValue && Number.isFinite(Number(previousEndValue)) && Number(previousEndValue) > start) {
+                    previousEnd.value = startRaw;
+                }
+            }
+
             function readLyrics() {
-                return getLyricValues().map(line => ({
-                    start: Number(line.start),
-                    end: Number(line.end),
-                    text: line.text.trim()
-                })).filter(line => line.text && Number.isFinite(line.start) && Number.isFinite(line.end) && line.start >= 0 && line.end > line.start);
+                return getLyricValues().filter(line => line.start.trim() !== '' && line.end.trim() !== '')
+                    .map(line => ({
+                        start: Number(line.start),
+                        end: Number(line.end),
+                        text: line.text.trim()
+                    }))
+                    .filter(line => line.text && Number.isFinite(line.start) && Number.isFinite(line.end) &&
+                        line.start >= 0 && line.end > line.start);
             }
 
             function wrapText(text, maxWidth, font, drawingContext = ctx) {
@@ -221,7 +309,10 @@
                     drawingContext.shadowBlur = 0;
                 }
 
-                if (targetCanvas === canvas) currentTime.textContent = formatTime(time);
+                if (targetCanvas === canvas) {
+                    currentTime.textContent = formatTime(time);
+                    currentSeconds.textContent = `${Math.floor(Math.max(0, time))}s`;
+                }
             }
 
             function updateSeekControls() {
@@ -284,7 +375,7 @@
                     const url = URL.createObjectURL(archive);
                     const link = document.createElement('a');
                     link.href = url;
-                    link.download = 'verseframe-progress.zip';
+                    link.download = makeProgressFilename(savedMusic);
                     document.body.append(link);
                     link.click();
                     link.remove();
@@ -298,6 +389,20 @@
                     importProgressButton.disabled = false;
                     exportButton.disabled = !musicFile;
                 }
+            }
+
+            function makeProgressFilename(file) {
+                if (!file) return 'verseframe-progress.zip';
+                const extensionIndex = file.name.lastIndexOf('.');
+                const songName = extensionIndex > 0 ? file.name.slice(0, extensionIndex) : file.name;
+                const safeName = songName.replace(/[<>:"\/\\|?*\u0000-\u001f]/g, '-').replace(/[. ]+$/g, '').trim();
+                return `${safeName || 'verseframe'}-progress.zip`;
+            }
+
+            function setImportedFileInput(input, file) {
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                input.files = transfer.files;
             }
 
             async function importProgress(file) {
@@ -331,10 +436,14 @@
                     if (project.volume !== undefined) audio.volume = project.volume;
                     if (project.playbackRate !== undefined) audio.playbackRate = project.playbackRate;
                     if (project.muted !== undefined) audio.muted = project.muted;
-                    if (importedMusic) loadMusicFile(importedMusic, project.currentTime || 0);
-                    else clearMusicFile();
-                    if (importedBackground) await loadBackgroundFile(importedBackground);
-                    else clearBackgroundFile();
+                    if (importedMusic) {
+                        setImportedFileInput(fileInput, importedMusic);
+                        loadMusicFile(importedMusic, project.currentTime || 0);
+                    } else clearMusicFile();
+                    if (importedBackground) {
+                        setImportedFileInput(backgroundFile, importedBackground);
+                        await loadBackgroundFile(importedBackground);
+                    } else clearBackgroundFile();
                     drawPreview();
                     showToast('Progress imported. You can continue where you left off.');
                 } catch (error) {
@@ -365,6 +474,10 @@
 
             function loadMusicFile(file, seekTime = 0) {
                 musicFile = file;
+                playbackDock.hidden = false;
+                document.body.classList.add('has-audio');
+                playerTrackTitle.textContent = file.name;
+                updateFloatingPreviewVisibility();
                 clearRenderResults();
                 if (audioUrl) URL.revokeObjectURL(audioUrl);
                 audioUrl = URL.createObjectURL(file);
@@ -386,6 +499,10 @@
 
             function clearMusicFile() {
                 musicFile = null;
+                playbackDock.hidden = true;
+                document.body.classList.remove('has-audio');
+                playerTrackTitle.textContent = '';
+                updateFloatingPreviewVisibility();
                 if (audioUrl) URL.revokeObjectURL(audioUrl);
                 audioUrl = null;
                 audio.pause();
@@ -497,11 +614,30 @@
             updateEmptyState();
             updateSeekControls();
             drawPreview();
+            const dockResizeObserver = new ResizeObserver(() => {
+                document.documentElement.style.setProperty(
+                    '--playback-dock-height',
+                    `${playbackDock.getBoundingClientRect().height}px`
+                );
+            });
+            dockResizeObserver.observe(playbackDock);
+            const previewIntersectionObserver = new IntersectionObserver(entries => {
+                mainPreviewIsVisible = entries[0].isIntersecting;
+                updateFloatingPreviewVisibility();
+            }, { threshold: 0.01 });
+            previewIntersectionObserver.observe(mainPreviewWrap);
             const animatePreview = () => {
                 drawPreview();
+                if (floatingPreview.classList.contains('visible')) {
+                    drawPreview(audio.currentTime || 0, floatingPreviewCanvas);
+                }
                 requestAnimationFrame(animatePreview);
             };
             requestAnimationFrame(animatePreview);
+
+            function updateFloatingPreviewVisibility() {
+                floatingPreview.classList.toggle('visible', Boolean(musicFile) && !mainPreviewIsVisible);
+            }
 
             document.addEventListener('keydown', event => {
                 if (shortcutDialog.open) return;
@@ -575,6 +711,7 @@
                     videoDownload.href = videoUrl;
                     videoDownload.download = 'lyrics-video.webm';
                     renderResult.hidden = false;
+                    videoDownload.click();
                     setExportMessage('Fast render complete. The WebM contains both the video and audio tracks.', 'success');
                     showToast('Video exported. Don’t forget to save your progress.');
                 } catch (error) {
