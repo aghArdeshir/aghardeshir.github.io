@@ -78,10 +78,14 @@
         input[type="range"] { height: 24px; padding: 0; border: 0; background: transparent; accent-color: var(--accent); cursor: pointer; }
 
         .lyrics-list { display: grid; gap: 10px; }
-        .lyric-row { display: grid; grid-template-columns: 76px 76px minmax(0, 1fr) 32px; gap: 8px; align-items: end; }
+        .lyric-row { display: grid; grid-template-columns: 76px 76px minmax(0, 1fr) 58px; gap: 8px; align-items: end; }
+        .lyric-row.is-active { border-radius: 8px; background: rgba(196, 242, 103, .08); box-shadow: inset 3px 0 var(--accent); }
         .lyric-row label { font-size: 10px; }
         .lyric-row input { height: 36px; padding: 0 8px; }
         .lyric-row input[aria-invalid="true"] { border-color: #b95858; }
+        .lyric-row-controls { display: grid; justify-items: center; gap: 4px; }
+        .insert-row { width: 54px; height: 26px; padding: 0 3px; border: 1px solid #454650; border-radius: 6px; background: #24252c; color: #d0cfd5; cursor: pointer; font: inherit; font-size: 9px; font-weight: 700; }
+        .insert-row:hover { border-color: var(--accent); color: var(--accent); }
         .lyric-duration { grid-column: 1 / -1; margin: -4px 0 0; color: var(--muted); font-size: 10px; }
         .lyric-duration[hidden] { display: none; }
         .lyric-time-error { grid-column: 1 / -1; margin: -4px 0 0; color: #ff9a9a; font-size: 10px; line-height: 1.4; }
@@ -146,7 +150,7 @@
             .header-actions { margin-left: auto; }
             .local-note { display: none; }
             .card { padding: 16px; }
-            .lyric-row { grid-template-columns: 64px 64px minmax(0, 1fr) 30px; gap: 6px; }
+            .lyric-row { grid-template-columns: 64px 64px minmax(0, 1fr) 58px; gap: 6px; }
             .corner-fields { grid-template-columns: 1fr; }
             .preview-card { margin-inline: -14px; }
             body.has-audio .shell { padding-bottom: 265px; }

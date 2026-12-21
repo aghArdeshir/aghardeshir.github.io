@@ -13,7 +13,8 @@
             const backgroundStatus = document.getElementById('background-status');
             const shortcutDialog = document.getElementById('shortcut-dialog');
             const seekSlider = document.getElementById('seek-slider');
-            const seekCurrent = document.getElementById('seek-current');
+            const seekCurrentTime = document.getElementById('seek-current-time');
+            const seekCurrentSeconds = document.getElementById('seek-current-seconds');
             const seekDuration = document.getElementById('seek-duration');
             const playbackDock = document.getElementById('playback-dock');
             const playerTrackTitle = document.getElementById('player-track-title');
@@ -49,7 +50,7 @@
                 return `${String(minutes).padStart(2, '0')}:${remainder}`;
             }
 
-            function makeLyricRow(start = '', end = '', text = '') {
+            function makeLyricRow(start = '', end = '', text = '', insertAfter = null) {
                 const row = document.createElement('div');
                 row.className = 'lyric-row';
 
@@ -79,6 +80,20 @@
                     row.append(wrapper);
                 }
 
+                const controls = document.createElement('div');
+                controls.className = 'lyric-row-controls';
+                const insert = document.createElement('button');
+                insert.type = 'button';
+                insert.className = 'insert-row';
+                insert.setAttribute('aria-label', 'Insert a lyric line after this one');
+                insert.title = 'Insert a lyric line after this one';
+                insert.textContent = '+ After';
+                insert.addEventListener('click', () => {
+                    const previousEnd = row.querySelector('.lyric-end').value.trim();
+                    const insertedRow = makeLyricRow(previousEnd, '', '', row);
+                    insertedRow.querySelector('.lyric-start').focus();
+                });
+
                 const remove = document.createElement('button');
                 remove.type = 'button';
                 remove.className = 'remove-row';
@@ -90,7 +105,8 @@
                     updateEmptyState();
                     drawPreview();
                 });
-                row.append(remove);
+                controls.append(insert, remove);
+                row.append(controls);
                 const duration = document.createElement('p');
                 duration.className = 'lyric-duration';
                 duration.hidden = true;
@@ -105,7 +121,8 @@
                     input.setAttribute('aria-describedby', error.id);
                 }
                 row.append(error);
-                lyricsList.append(row);
+                if (insertAfter) insertAfter.after(row);
+                else lyricsList.append(row);
                 updateEmptyState();
                 updateLyricValidation();
                 return row;
@@ -197,6 +214,18 @@
                     }))
                     .filter(line => line.text && Number.isFinite(line.start) && Number.isFinite(line.end) &&
                         line.start >= 0 && line.end > line.start);
+            }
+
+            function updateActiveLyricRows(time) {
+                const isPlaying = !audio.paused && !audio.ended;
+                for (const row of lyricsList.querySelectorAll('.lyric-row')) {
+                    const start = Number(row.querySelector('.lyric-start').value);
+                    const end = Number(row.querySelector('.lyric-end').value);
+                    const hasText = row.querySelector('.lyric-text').value.trim().length > 0;
+                    const isActive = isPlaying && hasText && Number.isFinite(start) && Number.isFinite(end) &&
+                        start >= 0 && end > start && time >= start && time < end;
+                    row.classList.toggle('is-active', isActive);
+                }
             }
 
             function wrapText(text, maxWidth, font, drawingContext = ctx) {
@@ -312,6 +341,7 @@
                 if (targetCanvas === canvas) {
                     currentTime.textContent = formatTime(time);
                     currentSeconds.textContent = `${Math.floor(Math.max(0, time))}s`;
+                    if (!exportSnapshot) updateActiveLyricRows(time);
                 }
             }
 
@@ -320,7 +350,9 @@
                 seekSlider.max = String(duration);
                 seekSlider.value = String(Math.min(audio.currentTime || 0, duration));
                 seekSlider.disabled = !duration;
-                seekCurrent.textContent = formatTime(audio.currentTime || 0);
+                const elapsedSeconds = Math.floor(Math.max(0, audio.currentTime || 0));
+                seekCurrentTime.textContent = formatTime(audio.currentTime || 0);
+                seekCurrentSeconds.textContent = `${elapsedSeconds}s`;
                 seekDuration.textContent = formatTime(duration);
                 for (const id of ['play-pause', 'seek-back', 'seek-forward']) {
                     document.getElementById(id).disabled = !duration;
@@ -527,10 +559,14 @@
             }
 
             function addBlankLyric() {
+                const row = addLyricRow();
+                row.querySelector('.lyric-start').focus();
+            }
+
+            function addLyricRow() {
                 const rows = [...lyricsList.querySelectorAll('.lyric-row')];
                 const previousEnd = rows.length ? rows[rows.length - 1].querySelector('.lyric-end').value.trim() : '';
-                const row = makeLyricRow(previousEnd, '', '');
-                row.querySelector('.lyric-start').focus();
+                return makeLyricRow(previousEnd, '', '');
             }
 
             function seekBy(seconds) {
@@ -540,7 +576,7 @@
                 updateSeekControls();
             }
 
-            document.getElementById('add-lyric').addEventListener('click', () => makeLyricRow());
+            document.getElementById('add-lyric').addEventListener('click', addLyricRow);
             document.getElementById('add-current-lyric').addEventListener('click', addLyricAtPlayhead);
             document.getElementById('play-pause').addEventListener('click', () => {
                 if (audio.paused) {
@@ -614,18 +650,28 @@
             updateEmptyState();
             updateSeekControls();
             drawPreview();
+            let previewIntersectionObserver = null;
+            function observePreviewVisibility() {
+                if (previewIntersectionObserver) previewIntersectionObserver.disconnect();
+                const dockInset = playbackDock.hidden ? 0 : Math.ceil(playbackDock.getBoundingClientRect().height);
+                previewIntersectionObserver = new IntersectionObserver(entries => {
+                    mainPreviewIsVisible = entries[0].intersectionRatio === 1;
+                    updateFloatingPreviewVisibility();
+                }, {
+                    rootMargin: `0px 0px -${dockInset}px 0px`,
+                    threshold: [0, 1]
+                });
+                previewIntersectionObserver.observe(mainPreviewWrap);
+            }
             const dockResizeObserver = new ResizeObserver(() => {
                 document.documentElement.style.setProperty(
                     '--playback-dock-height',
                     `${playbackDock.getBoundingClientRect().height}px`
                 );
+                observePreviewVisibility();
             });
             dockResizeObserver.observe(playbackDock);
-            const previewIntersectionObserver = new IntersectionObserver(entries => {
-                mainPreviewIsVisible = entries[0].isIntersecting;
-                updateFloatingPreviewVisibility();
-            }, { threshold: 0.01 });
-            previewIntersectionObserver.observe(mainPreviewWrap);
+            observePreviewVisibility();
             const animatePreview = () => {
                 drawPreview();
                 if (floatingPreview.classList.contains('visible')) {
@@ -640,6 +686,11 @@
             }
 
             document.addEventListener('keydown', event => {
+                if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+                    event.preventDefault();
+                    saveProgress();
+                    return;
+                }
                 if (shortcutDialog.open) return;
                 const target = event.target;
                 const isNumberControl = target instanceof HTMLElement && target.matches('input[type="number"], input[type="range"]');
