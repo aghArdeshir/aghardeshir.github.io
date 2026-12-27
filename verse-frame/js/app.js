@@ -33,6 +33,8 @@
             let musicFile = null;
             let backgroundUrl = null;
             let backgroundImage = null;
+            let backgroundVideo = null;
+            let backgroundVideoPlaybackBlocked = false;
             let backgroundAsset = null;
             let backgroundLoadPromise = Promise.resolve();
             let exportSnapshot = null;
@@ -413,13 +415,20 @@
                 const width = targetCanvas.width;
                 const height = targetCanvas.height;
                 const image = exportSnapshot ? exportSnapshot.backgroundImage : backgroundImage;
-                if (image && image.complete && image.naturalWidth) {
+                const video = exportSnapshot ? exportSnapshot.backgroundVideo : backgroundVideo;
+                if (!exportSnapshot && video) syncBackgroundVideo(time);
+                const media = video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+                    ? video
+                    : image && image.complete && image.naturalWidth ? image : null;
+                const mediaWidth = media === video ? video.videoWidth : media?.naturalWidth;
+                const mediaHeight = media === video ? video.videoHeight : media?.naturalHeight;
+                if (media && mediaWidth && mediaHeight) {
                     drawingContext.fillStyle = '#090a0d';
                     drawingContext.fillRect(0, 0, width, height);
-                    const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
-                    const imageWidth = image.naturalWidth * scale;
-                    const imageHeight = image.naturalHeight * scale;
-                    drawingContext.drawImage(image, (width - imageWidth) / 2, (height - imageHeight) / 2, imageWidth, imageHeight);
+                    const scale = Math.min(width / mediaWidth, height / mediaHeight);
+                    const imageWidth = mediaWidth * scale;
+                    const imageHeight = mediaHeight * scale;
+                    drawingContext.drawImage(media, (width - imageWidth) / 2, (height - imageHeight) / 2, imageWidth, imageHeight);
                     drawingContext.fillStyle = 'rgba(5, 6, 10, .38)';
                     drawingContext.fillRect(0, 0, width, height);
                 } else {
@@ -758,6 +767,13 @@
             cornerPosition.addEventListener('change', drawPreview);
             function clearBackgroundFile() {
                 backgroundAsset = null;
+                if (backgroundVideo) {
+                    backgroundVideo.pause();
+                    backgroundVideo.removeAttribute('src');
+                    backgroundVideo.load();
+                }
+                backgroundVideo = null;
+                backgroundVideoPlaybackBlocked = false;
                 if (backgroundUrl) URL.revokeObjectURL(backgroundUrl);
                 backgroundUrl = null;
                 backgroundImage = null;
@@ -770,12 +786,49 @@
             function loadBackgroundFile(file) {
                 backgroundAsset = file;
                 clearRenderResults();
+                if (backgroundVideo) {
+                    backgroundVideo.pause();
+                    backgroundVideo.removeAttribute('src');
+                    backgroundVideo.load();
+                }
+                backgroundVideo = null;
+                backgroundVideoPlaybackBlocked = false;
                 if (backgroundUrl) URL.revokeObjectURL(backgroundUrl);
                 backgroundUrl = URL.createObjectURL(file);
                 backgroundImage = null;
                 backgroundStatus.textContent = `Loading ${file.name}…`;
-                const image = new Image();
                 const imageUrl = backgroundUrl;
+                const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|ogg|mov|m4v)$/i.test(file.name);
+                if (isVideo) {
+                    const video = document.createElement('video');
+                    video.muted = true;
+                    video.defaultMuted = true;
+                    video.volume = 0;
+                    video.loop = true;
+                    video.playsInline = true;
+                    video.preload = 'auto';
+                    video.addEventListener('loadeddata', () => {
+                        if (backgroundUrl !== imageUrl) return;
+                        backgroundVideo = video;
+                        backgroundStatus.textContent = `${file.name} · muted background video`;
+                        syncBackgroundVideo(audio.currentTime || 0);
+                        drawPreview();
+                    }, { once: true });
+                    video.addEventListener('error', () => {
+                        if (backgroundUrl !== imageUrl) return;
+                        backgroundStatus.textContent = 'Could not load this background video. Choose another file.';
+                        backgroundFile.value = '';
+                        backgroundAsset = null;
+                    }, { once: true });
+                    backgroundLoadPromise = new Promise((resolve, reject) => {
+                        video.addEventListener('loadeddata', () => resolve(), { once: true });
+                        video.addEventListener('error', () => reject(new Error('Could not load this background video.')), { once: true });
+                    });
+                    video.src = backgroundUrl;
+                    return backgroundLoadPromise;
+                }
+
+                const image = new Image();
                 backgroundLoadPromise = new Promise(resolve => {
                     image.onload = () => {
                         if (backgroundUrl === imageUrl) {
@@ -798,9 +851,54 @@
                 return backgroundLoadPromise;
             }
 
+            function backgroundTime(time, video) {
+                if (!Number.isFinite(video.duration) || video.duration <= 0) return 0;
+                return ((time % video.duration) + video.duration) % video.duration;
+            }
+
+            function syncBackgroundVideo(time) {
+                const video = backgroundVideo;
+                if (!video || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
+                const targetTime = backgroundTime(time, video);
+                const drift = Math.abs(video.currentTime - targetTime);
+                const driftThreshold = audio.paused || audio.ended ? 0.04 : 0.5;
+                if (drift > driftThreshold) video.currentTime = targetTime;
+                if (audio.paused || audio.ended) {
+                    video.pause();
+                } else if (video.paused && !backgroundVideoPlaybackBlocked) {
+                    video.play().catch(() => {
+                        backgroundVideoPlaybackBlocked = true;
+                        backgroundStatus.textContent = 'Background video preview could not play; it can still be included in exports.';
+                    });
+                }
+            }
+
+            async function prepareBackgroundFrame(time) {
+                const video = exportSnapshot?.backgroundVideo;
+                if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+                video.pause();
+                const targetTime = backgroundTime(time, video);
+                if (Math.abs(video.currentTime - targetTime) < 0.001) return;
+                await new Promise((resolve, reject) => {
+                    const onSeeked = () => {
+                        video.removeEventListener('error', onError);
+                        resolve();
+                    };
+                    const onError = () => {
+                        video.removeEventListener('seeked', onSeeked);
+                        reject(new Error('Could not seek the background video while rendering.'));
+                    };
+                    video.addEventListener('seeked', onSeeked, { once: true });
+                    video.addEventListener('error', onError, { once: true });
+                    video.currentTime = targetTime;
+                });
+            }
+
             backgroundFile.addEventListener('change', () => {
                 const file = backgroundFile.files && backgroundFile.files[0];
-                if (file) loadBackgroundFile(file);
+                if (file) loadBackgroundFile(file).catch(error => {
+                    showToast(error instanceof Error ? error.message : 'Could not load the background art.', 'error');
+                });
             });
             updateEmptyState();
             updateSeekControls();
@@ -884,6 +982,7 @@
                 if (isRendering || isProjectBusy) return;
                 isRendering = true;
                 exportButton.disabled = true;
+                backgroundFile.disabled = true;
                 saveProgressButton.disabled = true;
                 importProgressButton.disabled = true;
                 clearRenderResults();
@@ -897,13 +996,19 @@
                         lyrics: readLyrics(),
                         cornerText: cornerText.value.trim(),
                         position: cornerPosition.value,
-                        backgroundImage
+                        backgroundImage,
+                        backgroundVideo
                     };
                     const audioBuffer = await VerseFrameRenderer.decodeAudioFile(file);
                     setExportMessage('Encoding audio offline…');
                     const { packets: audioPackets, opusHead } = await VerseFrameRenderer.encodeAudio(audioBuffer, setExportMessage);
                     setExportMessage('Encoding video offline…');
-                    const videoPackets = await VerseFrameRenderer.encodeVideo(audioBuffer, { canvas, drawPreview, onProgress: setExportMessage });
+                    const videoPackets = await VerseFrameRenderer.encodeVideo(audioBuffer, {
+                        canvas,
+                        drawPreview,
+                        prepareFrame: prepareBackgroundFrame,
+                        onProgress: setExportMessage
+                    });
                     const videoBlob = VerseFrameRenderer.createWebmBlob(
                         videoPackets,
                         audioPackets,
@@ -926,6 +1031,7 @@
                     exportSnapshot = null;
                     isRendering = false;
                     exportButton.disabled = !musicFile;
+                    backgroundFile.disabled = false;
                     saveProgressButton.disabled = false;
                     importProgressButton.disabled = false;
                     drawPreview();

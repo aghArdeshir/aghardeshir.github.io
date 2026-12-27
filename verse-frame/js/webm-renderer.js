@@ -223,7 +223,7 @@
         return { packets, opusHead: opusHead || makeOpusHead(channels) };
     }
 
-    async function encodeVideo(audioBuffer, { canvas, drawPreview, onProgress }) {
+    async function encodeVideo(audioBuffer, { canvas, drawPreview, prepareFrame, onProgress }) {
         if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
             throw new Error('WebCodecs is unavailable. Open this page in the latest Chrome to use fast rendering.');
         }
@@ -263,6 +263,7 @@
             encoder.configure(config);
             for (let frameIndex = 0; frameIndex < totalFrames; frameIndex += 1) {
                 const timestamp = Math.round(frameIndex * 1_000_000 / fps);
+                if (prepareFrame) await prepareFrame(timestamp / 1_000_000);
                 drawPreview(timestamp / 1_000_000, renderCanvas);
                 const frame = new VideoFrame(renderCanvas, { timestamp, duration: frameDuration });
                 try {
