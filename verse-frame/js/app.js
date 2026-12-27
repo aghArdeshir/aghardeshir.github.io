@@ -55,8 +55,8 @@
                 row.className = 'lyric-row';
 
                 const fields = [
-                    { label: 'Start (s)', type: 'number', value: start, min: '0', step: '1', className: 'lyric-start' },
-                    { label: 'End (s)', type: 'number', value: end, min: '0', step: '1', className: 'lyric-end' },
+                    { label: 'Start (s)', type: 'number', value: start, min: '0', step: '0.5', className: 'lyric-start' },
+                    { label: 'End (s)', type: 'number', value: end, min: '0', step: '0.5', className: 'lyric-end' },
                     { label: 'Lyric', type: 'text', value: text, placeholder: 'Type a line…', className: 'lyric-text' }
                 ];
                 for (const field of fields) {
