@@ -42,6 +42,7 @@
             let toastTimer = null;
             let lyricErrorId = 0;
             let mainPreviewIsVisible = true;
+            let isAutofillRunning = false;
 
             function formatTime(seconds) {
                 if (!Number.isFinite(seconds)) return '00:00.0';
@@ -215,6 +216,160 @@
                     .filter(line => line.text && Number.isFinite(line.start) && Number.isFinite(line.end) &&
                         line.start >= 0 && line.end > line.start);
             }
+
+            function detectVoiceSections(audioBuffer) {
+                const frameDuration = 0.02;
+                const frameSize = Math.max(1, Math.round(audioBuffer.sampleRate * frameDuration));
+                const frameCount = Math.ceil(audioBuffer.length / frameSize);
+                const channelData = Array.from({ length: audioBuffer.numberOfChannels }, (_, channel) =>
+                    audioBuffer.getChannelData(channel)
+                );
+                const levels = new Float64Array(frameCount);
+
+                for (let frame = 0; frame < frameCount; frame += 1) {
+                    const start = frame * frameSize;
+                    const end = Math.min(start + frameSize, audioBuffer.length);
+                    let sumSquares = 0;
+                    let sampleCount = 0;
+                    for (const channel of channelData) {
+                        for (let index = start; index < end; index += 1) {
+                            sumSquares += channel[index] * channel[index];
+                            sampleCount += 1;
+                        }
+                    }
+                    levels[frame] = sampleCount ? Math.sqrt(sumSquares / sampleCount) : 0;
+                }
+
+                const sortedLevels = [...levels].sort((a, b) => a - b);
+                const peakLevel = sortedLevels[sortedLevels.length - 1] || 0;
+                if (peakLevel < 0.00005) return [];
+
+                const noiseLevel = sortedLevels[Math.floor((sortedLevels.length - 1) * 0.1)];
+                const threshold = Math.min(peakLevel * 0.8, Math.max(noiseLevel * 3.2, peakLevel * 0.012));
+                const regions = [];
+                let regionStart = -1;
+                for (let frame = 0; frame <= frameCount; frame += 1) {
+                    const active = frame < frameCount && levels[frame] >= threshold;
+                    if (active && regionStart < 0) regionStart = frame;
+                    if (!active && regionStart >= 0) {
+                        regions.push({ start: regionStart, end: frame });
+                        regionStart = -1;
+                    }
+                }
+
+                const mergeGapFrames = Math.ceil(0.18 / frameDuration);
+                const minimumVoiceFrames = Math.ceil(0.12 / frameDuration);
+                const mergedRegions = [];
+                for (const region of regions) {
+                    const previous = mergedRegions[mergedRegions.length - 1];
+                    if (previous && region.start - previous.end <= mergeGapFrames) {
+                        previous.end = region.end;
+                    } else {
+                        mergedRegions.push({ ...region });
+                    }
+                }
+
+                return mergedRegions
+                    .filter(region => region.end - region.start >= minimumVoiceFrames)
+                    .map(region => ({
+                        start: region.start * frameDuration,
+                        end: Math.min(region.end * frameDuration, audioBuffer.duration)
+                    }));
+            }
+
+            function createAutofillWindows(voiceSections, duration) {
+                return voiceSections.map((section, index) => ({
+                    start: section.start,
+                    end: voiceSections[index + 1]?.start ?? duration
+                })).filter(window => window.end > window.start);
+            }
+
+            function mapAutofillWindows(windows, lyricCount) {
+                if (windows.length === lyricCount) return windows;
+                if (windows.length > lyricCount) {
+                    return Array.from({ length: lyricCount }, (_, index) => {
+                        const first = Math.floor(index * windows.length / lyricCount);
+                        const afterLast = Math.floor((index + 1) * windows.length / lyricCount);
+                        return { start: windows[first].start, end: windows[afterLast - 1].end };
+                    });
+                }
+
+                const rowsPerWindow = windows.map(() => 1);
+                for (let remaining = lyricCount - windows.length; remaining > 0; remaining -= 1) {
+                    let longestWindow = 0;
+                    for (let index = 1; index < windows.length; index += 1) {
+                        const currentLength = (windows[index].end - windows[index].start) / rowsPerWindow[index];
+                        const longestLength = (windows[longestWindow].end - windows[longestWindow].start) /
+                            rowsPerWindow[longestWindow];
+                        if (currentLength > longestLength) longestWindow = index;
+                    }
+                    rowsPerWindow[longestWindow] += 1;
+                }
+
+                return windows.flatMap((window, index) => {
+                    const rowCount = rowsPerWindow[index];
+                    const rowDuration = (window.end - window.start) / rowCount;
+                    return Array.from({ length: rowCount }, (_, row) => ({
+                        start: window.start + row * rowDuration,
+                        end: window.start + (row + 1) * rowDuration
+                    }));
+                });
+            }
+
+            window.autofillLyrics = async function autofillLyrics() {
+                if (isAutofillRunning) throw new Error('Autofill is already analyzing the audio.');
+                if (!musicFile) throw new Error('Upload an audio file before running autofillLyrics().');
+
+                isAutofillRunning = true;
+                try {
+                    const sourceFile = musicFile;
+                    const audioBuffer = await VerseFrameRenderer.decodeAudioFile(sourceFile);
+                    if (sourceFile !== musicFile) throw new Error('The uploaded audio changed during analysis. Run autofillLyrics() again.');
+
+                    const windows = createAutofillWindows(detectVoiceSections(audioBuffer), audioBuffer.duration);
+                    if (!windows.length) throw new Error('No sustained audio sections were detected; no lyric times were changed.');
+                    console.info('Autofill is experimental and energy-based; loud instrumental audio may be misclassified as vocals.');
+
+                    let rows = [...lyricsList.querySelectorAll('.lyric-row')];
+                    const hasLyrics = rows.some(row => row.querySelector('.lyric-text').value.trim());
+                    if (!hasLyrics) {
+                        while (rows.length < windows.length) {
+                            rows.push(makeLyricRow());
+                        }
+                        while (rows.length > windows.length) {
+                            rows.pop().remove();
+                        }
+                        rows = [...lyricsList.querySelectorAll('.lyric-row')];
+                    } else if (rows.length !== windows.length) {
+                        console.warn(
+                            `Autofill found ${windows.length} vocal sections for ${rows.length} lyric rows; it will group or split timings to fit.`
+                        );
+                    }
+
+                    const timings = mapAutofillWindows(windows, rows.length);
+                    const formatSeconds = value => String(Number(value.toFixed(2)));
+                    rows.forEach((row, index) => {
+                        row.querySelector('.lyric-start').value = formatSeconds(timings[index].start);
+                        row.querySelector('.lyric-end').value = formatSeconds(timings[index].end);
+                    });
+                    updateEmptyState();
+                    updateLyricValidation();
+                    drawPreview();
+
+                    const result = {
+                        detectedSections: windows.length,
+                        timedRows: rows.length,
+                        timings: timings.map(({ start, end }) => ({
+                            start: Number(formatSeconds(start)),
+                            end: Number(formatSeconds(end))
+                        }))
+                    };
+                    console.info(`Autofill assigned timings to ${rows.length} lyric rows.`);
+                    return result;
+                } finally {
+                    isAutofillRunning = false;
+                }
+            };
 
             function updateActiveLyricRows(time) {
                 const isPlaying = !audio.paused && !audio.ended;
