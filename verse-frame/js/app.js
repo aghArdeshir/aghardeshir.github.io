@@ -420,8 +420,8 @@
                 const media = video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
                     ? video
                     : image && image.complete && image.naturalWidth ? image : null;
-                const mediaWidth = media === video ? video.videoWidth : media?.naturalWidth;
-                const mediaHeight = media === video ? video.videoHeight : media?.naturalHeight;
+                const mediaWidth = media ? (media === video ? video.videoWidth : media.naturalWidth) : 0;
+                const mediaHeight = media ? (media === video ? video.videoHeight : media.naturalHeight) : 0;
                 if (media && mediaWidth && mediaHeight) {
                     drawingContext.fillStyle = '#090a0d';
                     drawingContext.fillRect(0, 0, width, height);
