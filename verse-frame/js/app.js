@@ -536,46 +536,7 @@
                 exportButton.disabled = true;
                 showToast('Preparing your progress ZIP…');
                 try {
-                    const savedMusic = musicFile;
-                    const savedBackground = backgroundAsset;
-                    const project = {
-                        app: 'VerseFrame',
-                        version: 1,
-                        lyrics: getLyricValues(),
-                        cornerText: cornerText.value,
-                        cornerPosition: cornerPosition.value,
-                        currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
-                        volume: audio.volume,
-                        playbackRate: audio.playbackRate,
-                        muted: audio.muted,
-                        music: savedMusic ? {
-                            entry: 'music.bin',
-                            name: savedMusic.name,
-                            type: savedMusic.type || 'application/octet-stream',
-                            lastModified: savedMusic.lastModified
-                        } : null,
-                        background: savedBackground ? {
-                            entry: 'background.bin',
-                            name: savedBackground.name,
-                            type: savedBackground.type || 'application/octet-stream',
-                            lastModified: savedBackground.lastModified
-                        } : null
-                    };
-                    const entries = [{
-                        name: 'project.json',
-                        data: new TextEncoder().encode(JSON.stringify(project, null, 2))
-                    }];
-                    if (savedMusic) entries.push({ name: 'music.bin', data: new Uint8Array(await savedMusic.arrayBuffer()) });
-                    if (savedBackground) entries.push({ name: 'background.bin', data: new Uint8Array(await savedBackground.arrayBuffer()) });
-                    const archive = await VerseFrameProjectZip.createProgressZip(entries);
-                    const url = URL.createObjectURL(archive);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = makeProgressFilename(savedMusic);
-                    document.body.append(link);
-                    link.click();
-                    link.remove();
-                    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                    await downloadProgressZip();
                     showToast('Progress ZIP saved. You can import it later to continue.');
                 } catch (error) {
                     showToast(error instanceof Error ? `Could not save progress: ${error.message}` : 'Could not save progress.', 'error');
@@ -585,6 +546,49 @@
                     importProgressButton.disabled = false;
                     exportButton.disabled = !musicFile;
                 }
+            }
+
+            async function downloadProgressZip() {
+                const savedMusic = musicFile;
+                const savedBackground = backgroundAsset;
+                const project = {
+                    app: 'VerseFrame',
+                    version: 1,
+                    lyrics: getLyricValues(),
+                    cornerText: cornerText.value,
+                    cornerPosition: cornerPosition.value,
+                    currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+                    volume: audio.volume,
+                    playbackRate: audio.playbackRate,
+                    muted: audio.muted,
+                    music: savedMusic ? {
+                        entry: 'music.bin',
+                        name: savedMusic.name,
+                        type: savedMusic.type || 'application/octet-stream',
+                        lastModified: savedMusic.lastModified
+                    } : null,
+                    background: savedBackground ? {
+                        entry: 'background.bin',
+                        name: savedBackground.name,
+                        type: savedBackground.type || 'application/octet-stream',
+                        lastModified: savedBackground.lastModified
+                    } : null
+                };
+                const entries = [{
+                    name: 'project.json',
+                    data: new TextEncoder().encode(JSON.stringify(project, null, 2))
+                }];
+                if (savedMusic) entries.push({ name: 'music.bin', data: new Uint8Array(await savedMusic.arrayBuffer()) });
+                if (savedBackground) entries.push({ name: 'background.bin', data: new Uint8Array(await savedBackground.arrayBuffer()) });
+                const archive = await VerseFrameProjectZip.createProgressZip(entries);
+                const url = URL.createObjectURL(archive);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = makeProgressFilename(savedMusic);
+                document.body.append(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 60_000);
             }
 
             function makeProgressFilename(file) {
@@ -1023,8 +1027,15 @@
                     videoDownload.download = 'lyrics-video.webm';
                     renderResult.hidden = false;
                     videoDownload.click();
-                    setExportMessage('Fast render complete. The WebM contains both the video and audio tracks.', 'success');
-                    showToast('Video exported. Don’t forget to save your progress.');
+                    try {
+                        await downloadProgressZip();
+                        setExportMessage('Fast render complete. Your progress ZIP was downloaded automatically.', 'success');
+                        showToast('Video and progress ZIP downloaded.');
+                    } catch (error) {
+                        const message = error instanceof Error ? error.message : 'Unknown error';
+                        setExportMessage(`Fast render complete, but the progress ZIP could not be saved: ${message}`, 'error');
+                        showToast('Video exported, but its progress ZIP could not be saved.', 'error');
+                    }
                 } catch (error) {
                     setExportMessage(error instanceof Error ? error.message : 'Something went wrong while rendering.', 'error');
                 } finally {
