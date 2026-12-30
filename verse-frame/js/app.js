@@ -385,8 +385,13 @@
                 }
             }
 
+            function getTextDirection(text) {
+                return /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/i.test(text) ? 'rtl' : 'ltr';
+            }
+
             function wrapText(text, maxWidth, font, drawingContext = ctx) {
                 drawingContext.font = font;
+                drawingContext.direction = getTextDirection(text);
                 const words = text.split(/\s+/);
                 const lines = [];
                 let line = '';
@@ -452,7 +457,10 @@
                     const lines = activeLines.flatMap(line => wrapText(line.text, width * .78, font, drawingContext));
                     const lineHeight = 76;
                     drawingContext.font = font;
-                    const boxWidth = Math.min(width * .9, Math.max(...lines.map(line => drawingContext.measureText(line).width)) + 48);
+                    const boxWidth = Math.min(width * .9, Math.max(...lines.map(line => {
+                        drawingContext.direction = getTextDirection(line);
+                        return drawingContext.measureText(line).width;
+                    })) + 48);
                     const boxHeight = lines.length * lineHeight + 28;
                     drawTextBacking(drawingContext, (width - boxWidth) / 2, (height - boxHeight) / 2, boxWidth, boxHeight, 14);
                     const startY = height / 2 - ((lines.length - 1) * lineHeight) / 2;
@@ -462,7 +470,10 @@
                     drawingContext.shadowColor = 'rgba(0, 0, 0, .55)';
                     drawingContext.shadowBlur = 18;
                     drawingContext.fillStyle = '#fffef9';
-                    lines.forEach((line, index) => drawingContext.fillText(line, width / 2, startY + index * lineHeight, width * .82));
+                    lines.forEach((line, index) => {
+                        drawingContext.direction = getTextDirection(line);
+                        drawingContext.fillText(line, width / 2, startY + index * lineHeight, width * .82);
+                    });
                     drawingContext.shadowBlur = 0;
                 } else {
                     drawingContext.textAlign = 'center';
@@ -484,7 +495,10 @@
                     const cornerLines = text.split('\n').flatMap(line => wrapText(line, width * .45, '600 23px system-ui, sans-serif', drawingContext));
                     const lineHeight = 30;
                     const padding = 12;
-                    const cornerWidth = Math.min(width * .5, Math.max(...cornerLines.map(line => drawingContext.measureText(line).width)) + padding * 2);
+                    const cornerWidth = Math.min(width * .5, Math.max(...cornerLines.map(line => {
+                        drawingContext.direction = getTextDirection(line);
+                        return drawingContext.measureText(line).width;
+                    })) + padding * 2);
                     const cornerHeight = cornerLines.length * lineHeight + padding * 2;
                     const cornerX = isLeft ? margin - padding : width - margin - cornerWidth;
                     const cornerY = isTop ? margin - padding : height - margin - cornerHeight;
@@ -497,6 +511,7 @@
                         const y = isTop
                             ? cornerY + padding + index * lineHeight
                             : cornerY + cornerHeight - padding - (cornerLines.length - 1 - index) * lineHeight;
+                        drawingContext.direction = getTextDirection(line);
                         drawingContext.fillText(line, x, y, width * .45);
                     });
                     drawingContext.shadowBlur = 0;
@@ -591,12 +606,20 @@
                 setTimeout(() => URL.revokeObjectURL(url), 60_000);
             }
 
-            function makeProgressFilename(file) {
-                if (!file) return 'verseframe-progress.zip';
+            function makeOutputBasename(file) {
+                if (!file) return 'verseframe-progress';
                 const extensionIndex = file.name.lastIndexOf('.');
                 const songName = extensionIndex > 0 ? file.name.slice(0, extensionIndex) : file.name;
                 const safeName = songName.replace(/[<>:"\/\\|?*\u0000-\u001f]/g, '-').replace(/[. ]+$/g, '').trim();
-                return `${safeName || 'verseframe'}-progress.zip`;
+                return `${safeName || 'verseframe'}-progress`;
+            }
+
+            function makeProgressFilename(file) {
+                return `${makeOutputBasename(file)}.zip`;
+            }
+
+            function makeVideoFilename(file) {
+                return `${makeOutputBasename(file)}.webm`;
             }
 
             function setImportedFileInput(input, file) {
@@ -1024,7 +1047,7 @@
                     const videoUrl = URL.createObjectURL(videoBlob);
                     renderUrls = [videoUrl];
                     videoDownload.href = videoUrl;
-                    videoDownload.download = 'lyrics-video.webm';
+                    videoDownload.download = makeVideoFilename(file);
                     renderResult.hidden = false;
                     videoDownload.click();
                     try {
