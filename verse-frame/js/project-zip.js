@@ -6,9 +6,18 @@
         crcTable[tableIndex] = value >>> 0;
     }
 
-    function crc32(bytes) {
+    async function crc32(data) {
         let value = 0xffffffff;
-        for (const byte of bytes) value = crcTable[(value ^ byte) & 0xff] ^ (value >>> 8);
+        const isBlob = data instanceof Blob;
+        const byteLength = isBlob ? data.size : data.byteLength;
+        const chunkSize = 1_048_576;
+        for (let offset = 0; offset < byteLength; offset += chunkSize) {
+            const bytes = isBlob
+                ? new Uint8Array(await data.slice(offset, offset + chunkSize).arrayBuffer())
+                : data.subarray(offset, Math.min(offset + chunkSize, byteLength));
+            for (const byte of bytes) value = crcTable[(value ^ byte) & 0xff] ^ (value >>> 8);
+            if (offset + bytes.length < byteLength) await new Promise(resolve => setTimeout(resolve, 0));
+        }
         return (value ^ 0xffffffff) >>> 0;
     }
 
@@ -51,14 +60,15 @@
         for (const entry of entries) {
             const name = new TextEncoder().encode(entry.name);
             const data = entry.data;
-            if (data.byteLength > 0xffffffff || localOffset + 30 + name.length + data.byteLength > 0xffffffff) {
+            const dataSize = data instanceof Blob ? data.size : data.byteLength;
+            if (dataSize > 0xffffffff || localOffset + 30 + name.length + dataSize > 0xffffffff) {
                 throw new Error('This project is too large for a standard ZIP file.');
             }
-            const checksum = crc32(data);
-            const localHeader = zipLocalHeader(name, checksum, data.byteLength);
+            const checksum = await crc32(data);
+            const localHeader = zipLocalHeader(name, checksum, dataSize);
             localParts.push(localHeader, data);
-            centralParts.push(zipCentralHeader(name, checksum, data.byteLength, localOffset));
-            localOffset += localHeader.length + data.byteLength;
+            centralParts.push(zipCentralHeader(name, checksum, dataSize, localOffset));
+            localOffset += localHeader.length + dataSize;
         }
 
         const centralSize = centralParts.reduce((total, part) => total + part.length, 0);
@@ -131,7 +141,7 @@
             const dataEnd = dataStart + compressedSize;
             if (dataEnd > bytes.length) throw new Error(`The ${name} file is truncated.`);
             const data = bytes.slice(dataStart, dataEnd);
-            if (crc32(data) !== checksum) throw new Error(`The ${name} file failed its ZIP checksum.`);
+            if (await crc32(data) !== checksum) throw new Error(`The ${name} file failed its ZIP checksum.`);
             files.set(name, data);
         }
         if (!files.has('project.json')) throw new Error('This ZIP does not contain a VerseFrame project.');

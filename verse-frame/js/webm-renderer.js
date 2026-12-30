@@ -74,7 +74,7 @@
         return header;
     }
 
-    function createWebmBlob(videoPackets, audioPackets, opusHead, width, height, duration) {
+    async function createWebmBlob(videoPackets, audioPackets, opusHead, width, height, duration, onProgress) {
         if (!videoPackets.length || !audioPackets.length) throw new Error('The encoders did not produce both video and audio.');
         const headerText = new TextEncoder().encode('OpusHead');
         if (opusHead.length < 19 || headerText.some((byte, index) => opusHead[index] !== byte)) {
@@ -107,12 +107,6 @@
             ebmlMaster('E1', [ebmlFloat('B5', 48_000), ebmlUInt('9F', audioChannels)])
         ]);
         const tracks = ebmlMaster('1654AE6B', [videoTrack, audioTrack]);
-        const events = [
-            ...videoPackets.map(packet => ({ ...packet, track: 1 })),
-            ...audioPackets.map(packet => ({ ...packet, track: 2, keyFrame: true }))
-        ].map(packet => ({ ...packet, timeMs: Math.max(0, Math.round(packet.timestamp / 1_000)) }))
-            .sort((left, right) => left.timeMs - right.timeMs);
-
         const clusters = [];
         let clusterBase = null;
         let clusterBlocks = [];
@@ -123,7 +117,22 @@
                 ...clusterBlocks
             ]));
         };
-        for (const packet of events) {
+        let videoIndex = 0;
+        let audioIndex = 0;
+        let packetCount = 0;
+        const totalPackets = videoPackets.length + audioPackets.length;
+        while (videoIndex < videoPackets.length || audioIndex < audioPackets.length) {
+            const videoPacket = videoPackets[videoIndex];
+            const audioPacket = audioPackets[audioIndex];
+            const useVideoPacket = audioPacket === undefined ||
+                (videoPacket !== undefined && videoPacket.timestamp <= audioPacket.timestamp);
+            const sourcePacket = useVideoPacket ? videoPackets[videoIndex++] : audioPackets[audioIndex++];
+            const packet = {
+                ...sourcePacket,
+                track: useVideoPacket ? 1 : 2,
+                keyFrame: useVideoPacket ? sourcePacket.keyFrame : true,
+                timeMs: Math.max(0, Math.round(sourcePacket.timestamp / 1_000))
+            };
             const base = Math.floor(packet.timeMs / 1_000) * 1_000;
             if (clusterBase !== base) {
                 flushCluster();
@@ -138,8 +147,14 @@
                 packet.keyFrame ? 0x80 : 0
             ]);
             clusterBlocks.push(ebmlElement('A3', new Blob([blockHeader, packet.data])));
+            packetCount += 1;
+            if (packetCount % 1_000 === 0) {
+                onProgress?.(`Muxing video and audio… ${Math.floor(packetCount / totalPackets * 100)}%`);
+                await new Promise(resolve => setTimeout(resolve, 0));
+            }
         }
         flushCluster();
+        onProgress?.('Muxing video and audio… 100%');
 
         const ebmlHeader = ebmlMaster('1A45DFA3', [
             ebmlUInt('4286', 1),
@@ -207,7 +222,7 @@
                 } finally {
                     audioFrame.close();
                 }
-                if ((offset + frameCount) % (framesPerChunk * 100) === 0 || offset + frameCount === audioBuffer.length) {
+                if ((offset + frameCount) % (framesPerChunk * 20) === 0 || offset + frameCount === audioBuffer.length) {
                     await encoder.flush();
                     if (encoderError) throw encoderError;
                     const percent = Math.floor((offset + frameCount) / audioBuffer.length * 100);
@@ -273,6 +288,9 @@
                 }
                 if ((frameIndex + 1) % 60 === 0 || frameIndex + 1 === totalFrames) {
                     await encoder.flush();
+                    if (encoderError) throw encoderError;
+                }
+                if ((frameIndex + 1) % 10 === 0 || frameIndex + 1 === totalFrames) {
                     if (encoderError) throw encoderError;
                     const percent = Math.floor((frameIndex + 1) / totalFrames * 100);
                     onProgress(`Encoding video frames… ${percent}%`);

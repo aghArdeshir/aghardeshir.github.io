@@ -593,8 +593,8 @@
                     name: 'project.json',
                     data: new TextEncoder().encode(JSON.stringify(project, null, 2))
                 }];
-                if (savedMusic) entries.push({ name: 'music.bin', data: new Uint8Array(await savedMusic.arrayBuffer()) });
-                if (savedBackground) entries.push({ name: 'background.bin', data: new Uint8Array(await savedBackground.arrayBuffer()) });
+                if (savedMusic) entries.push({ name: 'music.bin', data: savedMusic });
+                if (savedBackground) entries.push({ name: 'background.bin', data: savedBackground });
                 const archive = await VerseFrameProjectZip.createProgressZip(entries);
                 const url = URL.createObjectURL(archive);
                 const link = document.createElement('a');
@@ -607,19 +607,19 @@
             }
 
             function makeOutputBasename(file) {
-                if (!file) return 'verseframe-progress';
+                if (!file) return 'verseframe';
                 const extensionIndex = file.name.lastIndexOf('.');
                 const songName = extensionIndex > 0 ? file.name.slice(0, extensionIndex) : file.name;
                 const safeName = songName.replace(/[<>:"\/\\|?*\u0000-\u001f]/g, '-').replace(/[. ]+$/g, '').trim();
-                return `${safeName || 'verseframe'}-progress`;
+                return safeName || 'verseframe';
             }
 
             function makeProgressFilename(file) {
-                return `${makeOutputBasename(file)}.zip`;
+                return `${makeOutputBasename(file)}-progress.zip`;
             }
 
             function makeVideoFilename(file) {
-                return `${makeOutputBasename(file)}.webm`;
+                return `${makeOutputBasename(file)}-output.webm`;
             }
 
             function setImportedFileInput(input, file) {
@@ -1036,13 +1036,14 @@
                         prepareFrame: prepareBackgroundFrame,
                         onProgress: setExportMessage
                     });
-                    const videoBlob = VerseFrameRenderer.createWebmBlob(
+                    const videoBlob = await VerseFrameRenderer.createWebmBlob(
                         videoPackets,
                         audioPackets,
                         opusHead,
                         canvas.width,
                         canvas.height,
-                        audioBuffer.duration
+                        audioBuffer.duration,
+                        setExportMessage
                     );
                     const videoUrl = URL.createObjectURL(videoBlob);
                     renderUrls = [videoUrl];
